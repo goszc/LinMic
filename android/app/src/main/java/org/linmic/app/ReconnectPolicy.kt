@@ -13,12 +13,22 @@ object ReconnectPolicy {
         var cause: Throwable? = error
         val seen = HashSet<Throwable>()
         while (cause != null && seen.add(cause)) {
-            if (cause is PairingFailure || cause is CertificateException ||
+            if (cause is PairingFailure || cause is BusyException || cause is CertificateException ||
                 cause is SSLPeerUnverifiedException || cause is SecurityException ||
                 cause is IllegalArgumentException) return false
             cause = cause.cause
         }
         return true
+    }
+
+    fun identityChanged(error: Throwable): Boolean {
+        var cause: Throwable? = error
+        val seen = HashSet<Throwable>()
+        while (cause != null && seen.add(cause)) {
+            if (cause is IdentityChangedException) return true
+            cause = cause.cause
+        }
+        return false
     }
 
     fun reconnectPin(saved: String, initial: String): String = saved.ifEmpty { initial }

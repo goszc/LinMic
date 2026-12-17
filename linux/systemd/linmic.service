@@ -5,12 +5,19 @@ Wants=pipewire.service
 
 [Service]
 ExecStart=/usr/bin/linmicd
-Restart=on-failure
+Restart=always
 RestartSec=2
 NoNewPrivileges=true
 UMask=0077
 RestrictSUIDSGID=true
 LockPersonality=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.local/share/linmic %h/.config/linmic %t/linmic
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 
 [Install]
 WantedBy=default.target

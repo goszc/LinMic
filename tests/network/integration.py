@@ -62,16 +62,16 @@ def main():
             restored,_=record();assert restored>.08,restored
             # Abrupt network/control loss must preserve the exact PipeWire node and output silence.
             p.kill();p.communicate();wait(lambda s:s['state']=='IDLE');silent,_=record();assert silent==0
-            assert cli('status')['node_id']==node_id
+            assert cli('status','--json')['node_id']==node_id
             p=sender('--loss-every','20');stats=wait(lambda s:s['state']=='STREAMING' and s['session_packets']>100)
             assert stats['packets_lost']>0 and stats['plc_frames']>0,stats
             lossy,_=record();assert lossy>.05
-            assert cli('status')['node_id']==node_id
+            assert cli('status','--json')['node_id']==node_id
             p.kill();p.communicate();wait(lambda s:s['state']=='IDLE')
             # Unauthenticated LAN traffic cannot activate or alter a session.
             with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as udp:
                 for n in [0,1,39,40,1200,1201,65507]: udp.sendto(bytes(n),('127.0.0.1',audio))
-            time.sleep(.2);assert cli('status')['state']=='IDLE'
+            time.sleep(.2);assert cli('status','--json')['state']=='IDLE'
             result={'passed':True,'tone_rms':rms,'tone_hz':freq,'mute_rms':silence,'disconnect_rms':silent,'lossy_rms':lossy,'stable_node_id':node_id,'checks':['TLS pairing','AEAD Opus UDP','PipeWire recording','mute/unmute','abrupt disconnect silence','persistent source','reconnect','5% loss / PLC','malformed datagrams']}
             (ROOT/'artifacts').mkdir(exist_ok=True)
             (ROOT/'artifacts/integration.json').write_text(json.dumps(result,indent=2)+'\n')

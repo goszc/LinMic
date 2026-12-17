@@ -233,7 +233,10 @@ class StreamingForegroundService : Service() {
                 diagnostics.event("RETRY_${e.javaClass.simpleName} attempt=$attempt")
                 publish(StreamState.Reconnecting(attempt))
                 if (!ReconnectPolicy.canRetry(e, settings.reconnect)) {
-                    publish(StreamState.Error(e.message ?: getString(R.string.error)))
+                    if (ReconnectPolicy.identityChanged(e)) {
+                        settings.forget(host)
+                        publish(StreamState.Error("The PC identity changed. Pair again with a new code."))
+                    } else publish(StreamState.Error(e.message ?: getString(R.string.error)))
                     wanted.set(false); settings.sessionRequested = false
                 }
             } finally {

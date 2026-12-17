@@ -14,6 +14,6 @@ linmic-audio = { path = "../../../crates/linmic-audio" }
 linmic-network = { path = "../../../crates/linmic-network" }
 linmic-pipewire = { path = "../../../crates/linmic-pipewire" }
 linmic-ipc = { path = "../../../crates/linmic-ipc" }
-ctrlc = "3"
+ctrlc = { version = "3", features = ["termination"] }
 rand = "0.8"
 hex = "0.4"

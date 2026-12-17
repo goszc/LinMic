@@ -87,18 +87,19 @@ impl Source {
         ensure!(!raw.is_null(), "PipeWire source creation failed");
         Ok(Self { raw, callback })
     }
-    pub fn poll(&self) -> bool {
+    /// Raw PipeWire stream state: negative on error, 2 (paused) or 3 (streaming)
+    /// when connected. A dropped server connection leaves the stream in 0/1.
+    pub fn state(&self) -> i32 {
         let state = unsafe { linmic_pw_state(self.raw) };
-        let connected = state >= 2;
         self.callback
             .stats
             .pipewire_connected
-            .store(connected, Ordering::Relaxed);
+            .store(state >= 2, Ordering::Relaxed);
         self.callback
             .stats
             .node_id
             .store(unsafe { linmic_pw_id(self.raw) }, Ordering::Relaxed);
-        state >= 0
+        state
     }
     pub fn description(&self, s: &str) {
         if let Ok(d) = CString::new(s) {

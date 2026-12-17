@@ -118,7 +118,6 @@ fn build(app: &gtk::Application) {
     gain_label.set_xalign(0.);
     let gain_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     gain_card.add_css_class("card");
-    mic_page.append(&gain_card);
     gain_card.append(&gain_label);
     let gain = gtk::Scale::with_range(gtk::Orientation::Horizontal, -60., 24., 1.);
     gain.set_value(0.);
@@ -135,7 +134,6 @@ fn build(app: &gtk::Application) {
     gain_card.append(&presets);
     let monitor_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     monitor_card.add_css_class("card");
-    mic_page.append(&monitor_card);
     let listen = gtk::CheckButton::with_label(&tr("Hear my microphone", "Ouvir meu microfone"));
     monitor_card.append(&listen);
     let monitor_note = gtk::Label::new(Some(&tr("Use headphones to avoid feedback. Plays through the default PC output. Off when disconnected or the interface exits.", "Use fones para evitar microfonia. Reproduz na saída padrão do PC. Desliga ao desconectar ou encerrar a interface.")));
@@ -156,6 +154,8 @@ fn build(app: &gtk::Application) {
     monitor_status.set_wrap(true);
     monitor_status.set_xalign(0.);
     monitor_card.append(&monitor_status);
+    mic_page.append(&monitor_card);
+    mic_page.append(&gain_card);
     let pair = gtk::Button::with_label(&tr("Pair a phone", "Parear telefone"));
     connection_page.append(&pair);
     let devices = gtk::Button::with_label(&tr("Paired devices", "Dispositivos pareados"));
@@ -232,7 +232,8 @@ fn build(app: &gtk::Application) {
         let mut monitor = monitor::Monitor::default();
         monitor.volume = 0.25;
         let mut source = String::new();
-        let mut streaming = false;
+        let mut link_active = false;
+        let mut monitor_enabled = false;
         let mut volume_dirty = false;
         let mut monitor_error = String::new();
         loop {
@@ -241,7 +242,8 @@ fn build(app: &gtk::Application) {
                     let kind = v["type"].as_str().unwrap_or("").to_owned();
                     let response = if kind == "monitor" {
                         monitor_error.clear();
-                        let result = if v["enabled"].as_bool() == Some(true) && streaming {
+                        monitor_enabled = v["enabled"].as_bool() == Some(true);
+                        let result = if monitor_enabled && link_active && !source.is_empty() {
                             monitor.start(&source)
                         } else {
                             monitor.stop();
@@ -249,10 +251,12 @@ fn build(app: &gtk::Application) {
                         };
                         volume_dirty = true;
                         match result {
-                            Ok(()) => json!({"monitor_active":monitor.running()}),
+                            Ok(()) => {
+                                json!({"monitor_active":monitor.running(),"monitor_enabled":monitor_enabled})
+                            }
                             Err(e) => {
                                 monitor_error = e.to_string();
-                                json!({"monitor_error":monitor_error,"monitor_active":false})
+                                json!({"monitor_error":monitor_error,"monitor_active":false,"monitor_enabled":monitor_enabled})
                             }
                         }
                     } else if kind == "monitor-volume" {
@@ -270,8 +274,16 @@ fn build(app: &gtk::Application) {
                     let mut response = linmic_ipc::request(json!({"type":"status"}))
                         .unwrap_or_else(|e| json!({"error":e.to_string()}));
                     source = response["node_name"].as_str().unwrap_or("").to_owned();
-                    streaming = response["state"] == "STREAMING";
-                    if !streaming {
+                    let state = response["state"].as_str().unwrap_or("");
+                    let was_active = link_active;
+                    link_active =
+                        matches!(state, "STREAMING" | "MUTED" | "CONNECTED" | "RECONNECTING");
+                    if monitor_enabled && link_active && !was_active && !source.is_empty() {
+                        monitor_error.clear();
+                        if let Err(e) = monitor.start(&source) {
+                            monitor_error = e.to_string();
+                        }
+                    } else if !monitor_enabled || !link_active {
                         monitor.stop();
                     }
                     if monitor.running() && volume_dirty {
@@ -286,6 +298,7 @@ fn build(app: &gtk::Application) {
                         }
                     }
                     response["monitor_active"] = json!(monitor.running());
+                    response["monitor_enabled"] = json!(monitor_enabled);
                     if !monitor_error.is_empty() {
                         response["monitor_error"] = json!(monitor_error);
                     }
@@ -328,14 +341,30 @@ fn build(app: &gtk::Application) {
         let _ = t.send(json!({"type":"devices"}));
     });
     let updating = Rc::new(RefCell::new(false));
+    let pending_gain: Rc<RefCell<Option<(f64, std::time::Instant)>>> = Rc::new(RefCell::new(None));
     let u = updating.clone();
-    let t = tx.clone();
-    gain.connect_value_changed(move|slider|{if !*u.borrow(){let _=t.send(json!({"type":"config-set","key":"gain-db","value":format!("{:.0}",slider.value())}));}});
+    let pg = pending_gain.clone();
+    gain.connect_value_changed(move |slider| {
+        if !*u.borrow() {
+            *pg.borrow_mut() = Some((slider.value().round(), std::time::Instant::now()));
+        }
+    });
+    let pair_dialog: Rc<RefCell<Option<(u64, gtk::Window)>>> = Rc::new(RefCell::new(None));
+    let pair_generation = Rc::new(RefCell::new(0u64));
     let weak = window.downgrade();
     glib::timeout_add_local(Duration::from_millis(100), move || {
         let Some(window) = weak.upgrade() else {
             return glib::ControlFlow::Break;
         };
+        let pending = pending_gain.borrow().as_ref().copied();
+        if let Some((value, at)) = pending {
+            if at.elapsed() >= Duration::from_millis(350) {
+                pending_gain.borrow_mut().take();
+                let _ = tx.send(
+                    json!({"type":"config-set","key":"gain-db","value":format!("{:.0}", value)}),
+                );
+            }
+        }
         while let Ok(action) = window_rx.try_recv() {
             if action == "open" {
                 window.present();
@@ -345,10 +374,12 @@ fn build(app: &gtk::Application) {
             }
         }
         while let Ok((kind, v)) = events_rx.try_recv() {
-            if let Some(active) = v["monitor_active"].as_bool() {
+            if let Some(enabled) = v["monitor_enabled"].as_bool() {
                 *monitor_updating.borrow_mut() = true;
-                listen.set_active(active);
+                listen.set_active(enabled);
                 *monitor_updating.borrow_mut() = false;
+            }
+            if let Some(active) = v["monitor_active"].as_bool() {
                 monitor_volume.set_sensitive(active);
             }
             if let Some(error) = v["monitor_error"].as_str() {
@@ -369,6 +400,15 @@ fn build(app: &gtk::Application) {
                 continue;
             }
             if kind == "pair" {
+                let generation = {
+                    let mut g = pair_generation.borrow_mut();
+                    *g += 1;
+                    *g
+                };
+                let old = pair_dialog.borrow_mut().take();
+                if let Some((_, old)) = old {
+                    old.close();
+                }
                 let dialog = gtk::Window::builder()
                     .transient_for(&window)
                     .modal(true)
@@ -410,10 +450,19 @@ fn build(app: &gtk::Application) {
                 });
                 box_.append(&close);
                 let commands = tx.clone();
+                let current = pair_dialog.clone();
                 dialog.connect_close_request(move |_| {
-                    let _ = commands.send(json!({"type":"pair-cancel"}));
+                    let is_current = current
+                        .borrow()
+                        .as_ref()
+                        .is_some_and(|(g, _)| *g == generation);
+                    if is_current {
+                        *current.borrow_mut() = None;
+                        let _ = commands.send(json!({"type":"pair-cancel"}));
+                    }
                     glib::Propagation::Proceed
                 });
+                *pair_dialog.borrow_mut() = Some((generation, dialog.clone()));
                 let weak = dialog.downgrade();
                 let started = std::time::Instant::now();
                 glib::timeout_add_local(Duration::from_secs(1), move || {
@@ -457,9 +506,12 @@ fn build(app: &gtk::Application) {
                         let forget = gtk::Button::with_label(&tr("Forget", "Esquecer"));
                         let id = device["id"].clone();
                         let t = tx.clone();
+                        let row_ref = row.clone();
+                        let list_ref = list.clone();
                         forget.connect_clicked(move |b| {
                             let _ = t.send(json!({"type":"forget","id":id}));
                             b.set_sensitive(false);
+                            list_ref.remove(&row_ref);
                         });
                         row.append(&forget);
                         list.append(&row);
@@ -469,6 +521,12 @@ fn build(app: &gtk::Application) {
                 dialog.present();
             } else if kind == "status" {
                 let state = v["state"].as_str().unwrap_or("");
+                if v["pairing_active"].as_bool() == Some(false) {
+                    let stale = pair_dialog.borrow_mut().take();
+                    if let Some((_, dialog)) = stale {
+                        dialog.close();
+                    }
+                }
                 level.set_text(&if state == "STREAMING" {
                     format!("{:.0} dB", v["peak_db"].as_f64().unwrap_or(-120.))
                 } else {
@@ -484,7 +542,10 @@ fn build(app: &gtk::Application) {
                 } else {
                     tr("Pair a phone", "Parear telefone")
                 });
-                listen.set_sensitive(state == "STREAMING");
+                listen.set_sensitive(matches!(
+                    state,
+                    "STREAMING" | "MUTED" | "CONNECTED" | "RECONNECTING"
+                ));
                 mute.set_sensitive(state == "STREAMING");
                 disconnect.set_sensitive(state != "IDLE");
                 if !last_state.is_empty()
@@ -527,9 +588,12 @@ fn build(app: &gtk::Application) {
                     v["rms_db"].as_f64().unwrap_or(-120.), tr("Peak", "Pico"), v["peak_db"].as_f64().unwrap_or(-120.),
                     tr(v["health"].as_str().unwrap_or(""), v["health"].as_str().unwrap_or(""))
                 ));
-                *updating.borrow_mut() = true;
-                gain.set_value(v["gain_db"].as_f64().unwrap_or(0.));
-                *updating.borrow_mut() = false;
+                let no_pending_gain = pending_gain.borrow().is_none();
+                if no_pending_gain {
+                    *updating.borrow_mut() = true;
+                    gain.set_value(v["gain_db"].as_f64().unwrap_or(0.));
+                    *updating.borrow_mut() = false;
+                }
                 if let Some(a) = v["waveform"].as_array() {
                     *data.borrow_mut() =
                         a.iter().map(|v| v.as_f64().unwrap_or(0.) as f32).collect();
