@@ -24,6 +24,15 @@ class ReconnectPolicyTest {
     @Test fun respectsDisabledReconnect() {
         assertFalse(ReconnectPolicy.canRetry(SocketTimeoutException(), false))
     }
+    @Test fun rejectsBusyAndClearsIdentityChanges() {
+        assertFalse(ReconnectPolicy.canRetry(BusyException("Another phone is connected"), true))
+        val identity = IdentityChangedException()
+        val wrapped = SSLHandshakeException("Handshake failed").apply { initCause(identity) }
+        assertFalse(ReconnectPolicy.canRetry(wrapped, true))
+        assertTrue(ReconnectPolicy.identityChanged(wrapped))
+        assertTrue(ReconnectPolicy.identityChanged(identity))
+        assertFalse(ReconnectPolicy.identityChanged(SocketTimeoutException()))
+    }
     @Test fun firstSessionReconnectUsesNewlySavedIdentity() {
         assertEquals("authenticated-pin", ReconnectPolicy.reconnectPin("authenticated-pin", ""))
         assertEquals("saved-pin", ReconnectPolicy.reconnectPin("saved-pin", "old-pin"))

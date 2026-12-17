@@ -139,14 +139,32 @@ pub fn private_dir(p: &std::path::Path) -> Result<()> {
 }
 pub fn private_write(p: &std::path::Path, data: &[u8]) -> Result<()> {
     use std::io::Write;
-    private_dir(p.parent().context("missing parent")?)?;
-    let tmp = p.with_extension("tmp");
-    // O_NOFOLLOW prevents following a pre-existing symlink at the temporary path.
-    let mut f = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&tmp)?;
+    let dir = p.parent().context("missing parent")?;
+    private_dir(dir)?;
+    let name = p
+        .file_name()
+        .context("missing file name")?
+        .to_string_lossy();
+    // A unique per-process temporary name avoids a stale .tmp file blocking
+    // future saves; create_new(true) (O_CREAT|O_EXCL) also refuses symlinks.
+    let mut created = None;
+    for attempt in 0..32u32 {
+        let candidate = dir.join(format!(".{name}.{}.{attempt}.tmp", std::process::id()));
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&candidate)
+        {
+            Ok(f) => {
+                created = Some((candidate, f));
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.into()),
+        }
+    }
+    let (tmp, mut f) = created.context("could not create temporary file")?;
     let result = (|| {
         f.write_all(data)?;
         f.sync_all()?;
@@ -154,7 +172,7 @@ pub fn private_write(p: &std::path::Path, data: &[u8]) -> Result<()> {
         Ok(())
     })();
     if result.is_err() {
-        let _ = fs::remove_file(tmp);
+        let _ = fs::remove_file(&tmp);
     }
     result
 }
@@ -260,5 +278,24 @@ mod tests {
     fn profiles() {
         assert_eq!(profile("balanced").unwrap().0, 480);
         assert!(profile("unknown").is_err());
+    }
+    #[test]
+    fn private_write_survives_stale_temps() {
+        let dir = std::env::temp_dir().join(format!(
+            "linmic-common-test-{}-{}",
+            std::process::id(),
+            monotonic_us()
+        ));
+        private_dir(&dir).unwrap();
+        let target = dir.join("state.json");
+        fs::write(dir.join("state.tmp"), b"stale").unwrap();
+        fs::write(
+            dir.join(format!(".state.json.{}.0.tmp", std::process::id())),
+            b"stale",
+        )
+        .unwrap();
+        private_write(&target, b"fresh").unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"fresh");
+        let _ = fs::remove_dir_all(&dir);
     }
 }

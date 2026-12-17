@@ -12,6 +12,12 @@ pub struct Identity {
     pub certificate: Vec<u8>,
     pub fingerprint: String,
 }
+// The *ring* provider is intentional: this is pinned self-signed LAN TLS and
+// does not need post-quantum key exchange or the heavier aws-lc-rs dependency.
+#[allow(deprecated)]
+fn crypto_provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
+}
 impl Identity {
     pub fn load() -> Result<Self> {
         let dir = linmic_common::data_dir();
@@ -31,7 +37,7 @@ impl Identity {
         }
         let certificate = fs::read(cert_path)?;
         let key = PrivateKeyDer::try_from(fs::read(key_path)?).map_err(anyhow::Error::msg)?;
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = crypto_provider();
         let server = ServerConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()?
             .with_no_client_auth()
@@ -57,11 +63,10 @@ pub type Client = StreamOwned<ClientConnection, TcpStream>;
 pub fn connect(host: &str, certificate: &[u8]) -> Result<Client> {
     let mut roots = RootCertStore::empty();
     roots.add(CertificateDer::from(certificate.to_vec()))?;
-    let config =
-        ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_safe_default_protocol_versions()?
-            .with_root_certificates(roots)
-            .with_no_client_auth();
+    let config = ClientConfig::builder_with_provider(crypto_provider())
+        .with_safe_default_protocol_versions()?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
     let socket = TcpStream::connect(host)?;
     socket.set_read_timeout(Some(Duration::from_secs(5)))?;
     socket.set_write_timeout(Some(Duration::from_secs(5)))?;

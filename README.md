@@ -84,15 +84,17 @@ Para release assinada local: `python3 scripts/sign-android.py`. A chave e creden
 
 ```sh
 cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
 cmake -S tests/native -B target/native-tests
 cmake --build target/native-tests
 ctest --test-dir target/native-tests --output-on-failure
+python3 scripts/check-locales.py
 python3 tests/network/integration.py
+python3 tests/lifecycle/run.py
 ```
 
-O teste de integração precisa de uma sessão PipeWire; usa portas, identidade e microfone de teste isolados. Verifica Opus/TLS/UDP, gravação do tom, mute, desconexão, reconexão e perda simulada. Não altera o microfone físico.
+O teste de integração precisa de uma sessão PipeWire; usa portas, identidade e microfone de teste isolados. Verifica Opus/TLS/UDP, gravação do tom, mute, desconexão, reconexão e perda simulada. Não altera o microfone físico. O teste de ciclo de vida sobe um PipeWire aninhado privado com diretórios e portas temporários: verifica desligamento limpo por SIGTERM e recuperação após queda do PipeWire, sem tocar na sessão ou configuração reais.
 
 Testes longos são opcionais e não fazem parte da instalação: `python3 tests/soak/run.py --seconds 3600`. Consulte [validação e limites](docs/validation.md). Não se pressupõe compatibilidade verificada com todos os telefones ou distribuições, nem auditoria independente de segurança.
 
@@ -104,4 +106,4 @@ GPL-3.0-or-later. Veja [LICENSE](LICENSE), [contribuição](CONTRIBUTING.md) e [
 
 A interface separa Microfone, Conexão e Diagnóstico. Captura compatível vem ativada; pode alterar o som por usar o processamento de voz do Android. Travamentos de captura/transmissão têm recuperação automática limitada. Silêncio digital recebe uma tentativa de recuperação até surgir sinal; silêncio imposto pelo Android é informado e respeitado. Em Diagnóstico, veja ajustes de bateria e histórico técnico copiável sem áudio ou credenciais. O botão Recuperar áudio dispensa desconectar manualmente.
 
-No desktop 0.3.0, a aba **Microfone** reúne nível, ganho e **Ouvir meu microfone**, com volume de retorno independente. Use fones para evitar microfonia. O retorno usa a saída padrão do PC e desliga ao desconectar ou encerrar a interface (fechar a janela mantém a bandeja). Requer `pw-loopback`, `pw-dump`, `pw-link` e `wpctl`, fornecidos por PipeWire e WirePlumber.
+No desktop 0.3.0, a aba **Microfone** reúne nível, ganho e **Ouvir meu microfone**, com volume de retorno independente. Use fones para evitar microfonia. O retorno usa a saída padrão do PC, pausa ao desconectar e volta ao reconectar; desliga ao desmarcar ou encerrar a interface (fechar a janela mantém a bandeja). Requer `pw-loopback`, `pw-dump`, `pw-link` e `wpctl`, fornecidos por PipeWire e WirePlumber.

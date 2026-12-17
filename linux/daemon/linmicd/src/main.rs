@@ -72,6 +72,7 @@ impl Shared {
         );
         s["node_name"] = json!(a.config.pipewire.node_name);
         s["fingerprint"] = json!(a.fingerprint);
+        s["pairing_active"] = json!(a.pairing.is_some());
         s["rate"] = json!(48000);
         s["codec"] = json!("opus");
         s["encrypted"] = json!(true);
@@ -203,22 +204,33 @@ fn main() -> Result<()> {
         config.network.audio_port, config.network.control_port
     );
     let mut description = String::new();
+    let mut pipewire_down_since: Option<Instant> = None;
+    let mut pipewire_failed = false;
     while !shared.stop.load(Ordering::Acquire) {
         if let Some(ref source) = source {
-            if !source.poll() {
-                eprintln!("PipeWire connection failed; restarting via service manager");
-                break;
-            }
-            let name = {
-                let a = shared.app.lock().unwrap();
-                a.session.as_ref().map_or_else(
-                    || config.pipewire.node_description.clone(),
-                    |s| format!("LinMic — {}", s.name),
-                )
-            };
-            if name != description {
-                source.description(&name);
-                description = name;
+            let state = source.state();
+            if state >= 2 {
+                pipewire_down_since = None;
+                let name = {
+                    let a = shared.app.lock().unwrap();
+                    a.session.as_ref().map_or_else(
+                        || config.pipewire.node_description.clone(),
+                        |s| format!("LinMic — {}", s.name),
+                    )
+                };
+                if name != description {
+                    source.description(&name);
+                    description = name;
+                }
+            } else {
+                let since = *pipewire_down_since.get_or_insert_with(Instant::now);
+                if state < 0 || since.elapsed() >= Duration::from_secs(3) {
+                    eprintln!(
+                        "PipeWire connection lost (state {state}); exiting so the service manager restarts"
+                    );
+                    pipewire_failed = true;
+                    break;
+                }
             }
         }
         match ipc.accept() {
@@ -246,5 +258,6 @@ fn main() -> Result<()> {
     }
     drop(source);
     std::fs::remove_file(path)?;
+    anyhow::ensure!(!pipewire_failed, "PipeWire connection failed");
     Ok(())
 }

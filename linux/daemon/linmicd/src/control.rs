@@ -95,11 +95,17 @@ pub fn serve(listener: TcpListener, identity: Arc<linmic_network::Identity>, s: 
                     drop(stream);
                     continue;
                 }
+                let peer = stream
+                    .peer_addr()
+                    .map(|a| a.ip().to_string())
+                    .unwrap_or_else(|_| "unknown".into());
                 let s = s.clone();
                 let i = identity.clone();
                 workers.push(std::thread::spawn(move || {
                     if let Err(e) = client(stream, &i, &s) {
-                        eprintln!("Control connection ended: {e}");
+                        if !benign_disconnect(&e) {
+                            eprintln!("Control connection from {peer} ended: {e:#}");
+                        }
                     }
                 }));
             }
@@ -229,34 +235,52 @@ fn client(socket: TcpStream, identity: &linmic_network::Identity, s: &Shared) ->
             }
         }
     }
-    let frame = linmic_common::profile(hello["profile"].as_str().unwrap_or("balanced"))?.0;
-    let (id, key, port) = {
+    let frame = match linmic_common::profile(hello["profile"].as_str().unwrap_or("balanced")) {
+        Ok(profile) => profile.0,
+        Err(e) => {
+            write_json(
+                &mut io,
+                &json!({"type":"error","code":"PROFILE_UNSUPPORTED","message":e.to_string()}),
+            )?;
+            return Err(e);
+        }
+    };
+    let session = {
         let mut a = s.app.lock().unwrap();
-        ensure!(
-            a.session.is_none()
-                || a.session.as_ref().unwrap().heartbeat.elapsed() > Duration::from_secs(5),
-            "another phone is connected"
-        );
-        let id = rand::rngs::OsRng.gen_range(1..u32::MAX);
-        let mut key = [0; 32];
-        rand::rngs::OsRng.fill_bytes(&mut key);
-        a.session = Some(Session {
-            id,
-            key,
-            ip,
-            name,
-            device: device.unwrap(),
-            frame,
-            started: false,
-            heartbeat: Instant::now(),
-            created: Instant::now(),
-        });
-        a.state = State::Connected;
-        s.silent.store(true, Ordering::Release);
-        s.stats.generation.fetch_add(1, Ordering::AcqRel);
-        s.stats.session_packets.store(0, Ordering::Relaxed);
-        s.stats.session_lost.store(0, Ordering::Relaxed);
-        (id, key, a.config.network.audio_port)
+        if a.session
+            .as_ref()
+            .is_some_and(|x| x.heartbeat.elapsed() <= Duration::from_secs(5))
+        {
+            None
+        } else {
+            let id = rand::rngs::OsRng.gen_range(1..u32::MAX);
+            let mut key = [0; 32];
+            rand::rngs::OsRng.fill_bytes(&mut key);
+            a.session = Some(Session {
+                id,
+                key,
+                ip,
+                name,
+                device: device.unwrap(),
+                frame,
+                started: false,
+                heartbeat: Instant::now(),
+                created: Instant::now(),
+            });
+            a.state = State::Connected;
+            s.silent.store(true, Ordering::Release);
+            s.stats.generation.fetch_add(1, Ordering::AcqRel);
+            s.stats.session_packets.store(0, Ordering::Relaxed);
+            s.stats.session_lost.store(0, Ordering::Relaxed);
+            Some((id, key, a.config.network.audio_port))
+        }
+    };
+    let Some((id, key, port)) = session else {
+        write_json(
+            &mut io,
+            &json!({"type":"error","code":"SESSION_BUSY","message":"another phone is connected"}),
+        )?;
+        bail!("another phone is connected");
     };
     write_json(
         &mut io,
@@ -278,7 +302,11 @@ fn client(socket: TcpStream, identity: &linmic_network::Identity, s: &Shared) ->
             let response = match v["type"].as_str().unwrap_or("") {
                 "start_stream" => {
                     let mut a = s.app.lock().unwrap();
-                    a.session.as_mut().unwrap().started = true;
+                    a.session
+                        .as_mut()
+                        .filter(|x| x.id == id)
+                        .context("session disconnected")?
+                        .started = true;
                     a.state = if a.muted {
                         State::Muted
                     } else {
@@ -346,6 +374,23 @@ fn client(socket: TcpStream, identity: &linmic_network::Identity, s: &Shared) ->
         }
     }
     result
+}
+/// Normal peer disconnects (EOF, reset, missing TLS close_notify) are not errors.
+fn benign_disconnect(e: &anyhow::Error) -> bool {
+    e.chain().any(|cause| {
+        if let Some(io) = cause.downcast_ref::<std::io::Error>() {
+            matches!(
+                io.kind(),
+                std::io::ErrorKind::UnexpectedEof
+                    | std::io::ErrorKind::ConnectionReset
+                    | std::io::ErrorKind::BrokenPipe
+                    | std::io::ErrorKind::TimedOut
+                    | std::io::ErrorKind::WouldBlock
+            )
+        } else {
+            false
+        }
+    }) || e.to_string().contains("close_notify")
 }
 fn constant_equal(a: &str, b: &str) -> bool {
     if a.len() != b.len() {

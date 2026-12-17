@@ -3,6 +3,7 @@ package org.linmic.app
 import org.json.JSONObject
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.MessageDigest
@@ -12,6 +13,9 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
+
+class BusyException(message: String) : IOException(message)
+class IdentityChangedException : java.security.cert.CertificateException("The PC identity changed. Pair again with a new code.")
 
 // Initial TLS trust is provisional until PAKE proves the six-digit code and binds this certificate.
 // Returning connections require the previously authenticated pin before sending a device token.
@@ -32,7 +36,7 @@ class ControlClient(private val settings: SettingsRepository) : AutoCloseable {
                 val actual = MessageDigest.getInstance("SHA-256").digest(chain[0].encoded)
                 if (fingerprint.isNotEmpty()) {
                     val expected = decodeHex(fingerprint)
-                    if (!MessageDigest.isEqual(actual, expected)) throw java.security.cert.CertificateException("The PC identity changed. Remove pairing and pair again.")
+                    if (!MessageDigest.isEqual(actual, expected)) throw IdentityChangedException()
                 }
                 presented = actual
                 chain[0].checkValidity()
@@ -67,6 +71,7 @@ class ControlClient(private val settings: SettingsRepository) : AutoCloseable {
             settings.saveFingerprint(host, encodeHex(presented))
             response = read()
         }
+        if (response.optString("type") == "error" && response.optString("code") == "SESSION_BUSY") throw BusyException("Another phone is connected to this PC")
         if (response.optString("type") != "hello_ack") throw PairingFailure(if(response.optString("type")=="pair_error") "Pairing: generate a code in the desktop app" else "PC rejected the connection")
         response.put("_peer_host",tls.inetAddress.hostAddress)
         return response

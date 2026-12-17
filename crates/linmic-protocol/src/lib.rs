@@ -213,4 +213,26 @@ mod tests {
     fn bounded_json() {
         assert!(read_json(&mut &u32::MAX.to_be_bytes()[..]).is_err());
     }
+    #[test]
+    fn arbitrary_bytes_never_panic() {
+        let mut state = 0x9e3779b97f4a7c15u64;
+        for len in 0..=1300usize {
+            for _ in 0..4 {
+                let mut b: Vec<u8> = (0..len)
+                    .map(|_| {
+                        state ^= state << 13;
+                        state ^= state >> 7;
+                        state ^= state << 17;
+                        state as u8
+                    })
+                    .collect();
+                let _ = Header::parse(&b);
+                let _ = open(&[3; 32], &mut b);
+            }
+        }
+        for len in 0..64usize {
+            let bytes: Vec<u8> = (0..len).map(|i| i as u8).collect();
+            let _ = read_json(&mut &bytes[..]);
+        }
+    }
 }

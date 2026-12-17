@@ -1,4 +1,8 @@
-# Validation and known limits — 0.2.0
+# Validation and known limits — 0.3.x
+
+## 0.3.x maintenance validation
+
+In an isolated test environment (temporary config/data/runtime directories, private TLS identity, random ports and a private nested PipeWire server) the 0.3.x maintenance changes passed: formatting, strict Clippy, 21 workspace unit tests (1 live-PipeWire test ignored by default), native C++ tests, locale check, TLS/PAKE/Opus/UDP/PipeWire integration test, a 60-second soak and the lifecycle test (graceful SIGTERM cleanup and service-restart exit after PipeWire loss). The installed service and the real user session were not modified. Android unit tests and lint run in CI; physical-device validation remains manual.
 
 Validated locally on CachyOS x86_64 with PipeWire: Rust workspace tests and strict Clippy, C++ native ring/header/DSP tests, Android release unit tests and lint, and a short real TLS/PAKE → encrypted UDP/Opus → PipeWire capture test. The integration test verifies a 440 Hz tone, exact mute/disconnect silence, source persistence, reconnection, malformed packets and simulated 5% loss. Test scripts remain in the repository so results can be reproduced.
 

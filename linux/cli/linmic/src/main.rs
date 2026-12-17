@@ -37,9 +37,56 @@ enum ConfigCommand {
     Show,
     Set { key: String, value: String },
 }
+fn print_status(v: &serde_json::Value) {
+    let text = |k: &str| v[k].as_str().unwrap_or("-");
+    let number = |k: &str| v[k].as_f64().unwrap_or(0.);
+    let phone = match v["phone"].as_str() {
+        Some(p) => format!("{p} ({})", text("address")),
+        None => "no phone".into(),
+    };
+    println!("State: {} · {}", text("state"), phone);
+    println!(
+        "PipeWire: {} (node {}) · profile {} · gain {:.1} dB",
+        if v["pipewire_connected"].as_bool().unwrap_or(false) {
+            "connected"
+        } else {
+            "disconnected"
+        },
+        v["node_id"],
+        text("profile"),
+        number("gain_db")
+    );
+    println!(
+        "Latency (estimated): {:.1} ms · RTT {:.1} ms · jitter {:.1} ms",
+        number("estimated_latency_ms"),
+        number("rtt_ms"),
+        number("jitter_ms")
+    );
+    println!(
+        "Loss: {:.2}% · buffer {:.0} ms · RMS {:.1} dB · peak {:.1} dB",
+        number("loss_percent"),
+        number("jitter_buffer_ms"),
+        number("rms_db"),
+        number("peak_db")
+    );
+    println!(
+        "Health: {} · muted: {} · {} {} kHz · {} · encrypted: {}",
+        text("health"),
+        v["muted"].as_bool().unwrap_or(false),
+        text("codec"),
+        number("rate") / 1000.,
+        if v["pairing_active"].as_bool() == Some(true) {
+            "pairing open"
+        } else {
+            "pairing closed"
+        },
+        v["encrypted"].as_bool().unwrap_or(false)
+    );
+}
 fn main() -> Result<()> {
     let a = Args::parse();
     let watch = matches!(a.command, Command::Stats { watch: true });
+    let status_json = matches!(&a.command, Command::Status { json: true });
     let v = match a.command {
         Command::Status { .. } => json!({"type":"status"}),
         Command::Stats { .. } => json!({"type":"stats"}),
@@ -63,7 +110,11 @@ fn main() -> Result<()> {
         if let Some(e) = response.get("error") {
             anyhow::bail!("{e}")
         }
-        println!("{}", serde_json::to_string_pretty(&response)?);
+        if v["type"] == "status" && !status_json {
+            print_status(&response);
+        } else {
+            println!("{}", serde_json::to_string_pretty(&response)?);
+        }
         if !watch {
             break;
         }
