@@ -52,7 +52,12 @@ jobs:
           for i in $(seq 1 50); do [ -S "$XDG_RUNTIME_DIR/pipewire-0" ] && break; sleep 0.1; done
           test -S "$XDG_RUNTIME_DIR/pipewire-0"
           sleep 1
-          python3 tests/network/integration.py
+          python3 tests/network/integration.py || {
+            echo '--- pipewire.log ---'; cat "$RUNNER_TEMP/pipewire.log"
+            echo '--- wireplumber.log ---'; cat "$RUNNER_TEMP/wireplumber.log"
+            wpctl status || true
+            exit 1
+          }
           python3 tests/lifecycle/run.py
           python3 tests/soak/run.py --seconds 20 --build debug
   android:
