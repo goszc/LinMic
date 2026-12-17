@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: System dependencies
-        run: sudo apt-get update && sudo apt-get install -y libpipewire-0.3-dev libopus-dev clang pkg-config pipewire pipewire-bin wireplumber
+        run: sudo apt-get update && sudo apt-get install -y libpipewire-0.3-dev libopus-dev clang pkg-config pipewire pipewire-bin wireplumber dbus
       - name: Rust toolchain
         run: rustup show
       - run: cargo build --locked
@@ -47,6 +47,9 @@ jobs:
           mkdir -p "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
           chmod 700 "$XDG_RUNTIME_DIR"
           export PIPEWIRE_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+          cat > "$RUNNER_TEMP/integration.sh" <<'SH'
+          #!/bin/bash
+          set -euo pipefail
           pipewire > "$RUNNER_TEMP/pipewire.log" 2>&1 &
           wireplumber > "$RUNNER_TEMP/wireplumber.log" 2>&1 &
           for i in $(seq 1 50); do [ -S "$XDG_RUNTIME_DIR/pipewire-0" ] && break; sleep 0.1; done
@@ -60,6 +63,9 @@ jobs:
           }
           python3 tests/lifecycle/run.py
           python3 tests/soak/run.py --seconds 20 --build debug
+          SH
+          chmod +x "$RUNNER_TEMP/integration.sh"
+          dbus-run-session -- "$RUNNER_TEMP/integration.sh"
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
