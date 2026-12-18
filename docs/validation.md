@@ -1,8 +1,14 @@
-# Validation and known limits — 0.3.x
+# Validation and known limits — 0.5.x
 
-## 0.3.x maintenance validation
+## 0.5.0 interface and release validation
 
-In an isolated test environment (temporary config/data/runtime directories, private TLS identity, random ports and a private nested PipeWire server) the 0.3.x maintenance changes passed: formatting, strict Clippy, 21 workspace unit tests (1 live-PipeWire test ignored by default), native C++ tests, locale check, TLS/PAKE/Opus/UDP/PipeWire integration test, a 60-second soak and the lifecycle test (graceful SIGTERM cleanup and service-restart exit after PipeWire loss). The installed service and the real user session were not modified. Android unit tests and lint run in CI; physical-device validation remains manual.
+The desktop GTK4 and Android interfaces were rebuilt around a dark, textured, animated design: aurora backdrop, gradient cards, animated circular level dial, smoothly interpolated waveform bars and lightweight transitions. Desktop states (idle, streaming, muted and all tabs) were verified visually under an isolated D-Bus session with a private daemon and nested PipeWire source; the installed system service and real user session were not modified.
+
+Isolated checks passed: `cargo fmt --all --check`, strict Clippy, 23 workspace unit tests (1 live-PipeWire test ignored by default), native C++ tests, locale check, TLS/PAKE/Opus/UDP/PipeWire integration test, lifecycle test (graceful SIGTERM cleanup and non-zero exit for restart after PipeWire loss), a 20-second soak in the CI-equivalent environment, a 60-second local soak and `cargo audit --deny warnings`. Android passed `assembleDebug`, `lintDebug` (0 errors) and 21 unit tests, and the signed 0.5.0 release APK and Linux release archive were built and checksummed. Physical-device validation of the new Android visuals and OEM audio behavior remains manual.
+
+## 0.3.x–0.5.0 maintenance validation
+
+In an isolated test environment (temporary config/data/runtime directories, private TLS identity, random ports and a private nested PipeWire server) the 0.3.x/0.5.0 changes passed: formatting, strict Clippy, 21 workspace unit tests (1 live-PipeWire test ignored by default), native C++ tests, locale check, TLS/PAKE/Opus/UDP/PipeWire integration test, a 60-second soak and the lifecycle test (graceful SIGTERM cleanup and service-restart exit after PipeWire loss). The installed service and the real user session were not modified. Android unit tests and lint run in CI; physical-device validation remains manual.
 
 Validated locally on CachyOS x86_64 with PipeWire: Rust workspace tests and strict Clippy, C++ native ring/header/DSP tests, Android release unit tests and lint, and a short real TLS/PAKE → encrypted UDP/Opus → PipeWire capture test. The integration test verifies a 440 Hz tone, exact mute/disconnect silence, source persistence, reconnection, malformed packets and simulated 5% loss. Test scripts remain in the repository so results can be reproduced.
 

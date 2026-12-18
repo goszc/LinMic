@@ -1,7 +1,7 @@
 # Build against a local source archive produced from a release checkout.
 pkgbase=linmic
 pkgname=(linmic linmic-gui)
-pkgver=0.3.0
+pkgver=0.5.0
 pkgrel=1
 pkgdesc='Secure Android microphone for PipeWire Linux desktops'
 arch=('x86_64' 'aarch64')

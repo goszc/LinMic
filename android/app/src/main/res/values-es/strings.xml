@@ -49,7 +49,7 @@
     <string name="bluetooth">Bluetooth puede aumentar considerablemente la latencia del audio.</string>
     <string name="waveform">Forma de onda del audio transmitido</string>
     <string name="restart_settings">Los cambios de micrófono y calidad se aplican en la próxima conexión.</string>
-    <string name="about">LinMic 0.3.0 · Protocolo 1\nOpus / Oboe / Mbed TLS\nSin cuenta. Sin nube.</string>
+    <string name="about">LinMic 0.5.0 · Protocolo 1\nOpus / Oboe / Mbed TLS\nSin cuenta. Sin nube.</string>
     <string name="language">Idioma</string>
     <string name="appearance">Interfaz</string>
     <string name="input_auto">Automático · recomendado</string>

@@ -6,7 +6,7 @@
 
 Use o microfone do Android como uma entrada de áudio do Linux: nativo, sem conta, sem nuvem, com Opus e PipeWire.
 
-**Android 0.3.0 / desktop 0.3.0 — Android 8+ e Linux com PipeWire.** O alvo principal é CachyOS/Arch. Desktop GTK4 opcional; o daemon continua funcionando sem janela aberta.
+**Android 0.5.0 / desktop 0.5.0 — Android 8+ e Linux com PipeWire.** O alvo principal é CachyOS/Arch. Desktop GTK4 opcional; o daemon continua funcionando sem janela aberta.
 
 ## Instalação e primeira conexão
 
@@ -16,7 +16,7 @@ Use o microfone do Android como uma entrada de áudio do Linux: nativo, sem cont
 4. Digite no Android os **seis dígitos** exibidos no desktop. Não é necessário copiar certificados ou SHA-256. O código expira em 120 segundos, aceita até cinco tentativas e é de uso único.
 5. No Discord, OBS ou outro aplicativo, escolha **LinMic** como entrada.
 
-O APK de release usa uma chave diferente do APK inicial de depuração. **Quem instalou o 0.1.0 de teste precisa desinstalá-lo uma vez antes de instalar esta release.** Atualizações futuras devem manter a chave de release.
+O APK de release 0.5.0 usa uma nova identidade de assinatura. **Quem instalou 0.1.0, 0.2.x ou 0.3.0 precisa desinstalar o app uma vez antes de instalar esta release.** Atualizações futuras devem manter a chave de release; faça backup de `~/.local/share/linmic-signing`.
 
 ## Áudio
 
@@ -33,6 +33,7 @@ Os dois aplicativos têm interface em português, inglês, espanhol, russo, chin
 
 ```sh
 linmic-gui
+linmic status
 linmic status --json
 linmic pair
 linmic devices
@@ -48,7 +49,7 @@ linmic-hotkeys --check
 linmic-hotkeys --mode toggle
 ```
 
-A bandeja oferece abrir, alternar mute, desconectar e sair da interface. Sair da interface não encerra o daemon. Atalhos globais usam o portal do desktop; seu ambiente mostra a autorização/configuração de tecla. Também é possível vincular `linmic toggle-mute` nas configurações do KDE/GNOME.
+A bandeja oferece abrir, alternar mute, desconectar e sair da interface. `linmic status` mostra um resumo legível; `linmic status --json` mantém a saída JSON. Sair da interface não encerra o daemon. Atalhos globais usam o portal do desktop; seu ambiente mostra a autorização/configuração de tecla. Também é possível vincular `linmic toggle-mute` nas configurações do KDE/GNOME.
 
 ## Rede e privacidade
 
@@ -102,8 +103,12 @@ Testes longos são opcionais e não fazem parte da instalação: `python3 tests/
 
 GPL-3.0-or-later. Veja [LICENSE](LICENSE), [contribuição](CONTRIBUTING.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md). Código-fonte e pacotes assinados são publicados neste repositório. Os scripts locais não publicam automaticamente.
 
-### Android 0.3.0
+### Interface 0.5.0
+
+Os dois apps receberam um visual escuro minimalista com textura de fundo, cartões em gradiente, tipografia mais clara e animações leves. No Android, o padrão passa a ser o tema escuro (Configurações → Interface permite Sistema/Claro/Escuro). No desktop, o medidor circular ganha anel de nível animado, arco em gradiente, marcas e brilho suave; o waveform suaviza as barras a 25 fps com baixo custo de CPU; o monitor local ficou acima do ganho.
+
+### Android 0.5.0
 
 A interface separa Microfone, Conexão e Diagnóstico. Captura compatível vem ativada; pode alterar o som por usar o processamento de voz do Android. Travamentos de captura/transmissão têm recuperação automática limitada. Silêncio digital recebe uma tentativa de recuperação até surgir sinal; silêncio imposto pelo Android é informado e respeitado. Em Diagnóstico, veja ajustes de bateria e histórico técnico copiável sem áudio ou credenciais. O botão Recuperar áudio dispensa desconectar manualmente.
 
-No desktop 0.3.0, a aba **Microfone** reúne nível, ganho e **Ouvir meu microfone**, com volume de retorno independente. Use fones para evitar microfonia. O retorno usa a saída padrão do PC, pausa ao desconectar e volta ao reconectar; desliga ao desmarcar ou encerrar a interface (fechar a janela mantém a bandeja). Requer `pw-loopback`, `pw-dump`, `pw-link` e `wpctl`, fornecidos por PipeWire e WirePlumber.
+No desktop 0.5.0, a aba **Microfone** reúne nível, ganho e **Ouvir meu microfone**, com volume de retorno independente. Use fones para evitar microfonia. O retorno usa a saída padrão do PC, pausa ao desconectar e volta ao reconectar; desliga ao desmarcar ou encerrar a interface (fechar a janela mantém a bandeja). Requer `pw-loopback`, `pw-dump`, `pw-link` e `wpctl`, fornecidos por PipeWire e WirePlumber.

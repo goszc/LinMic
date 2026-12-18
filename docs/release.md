@@ -1,6 +1,6 @@
 # Building and publishing releases
 
-LinMic 0.3.x targets Android 8+ (arm64-v8a, armeabi-v7a, x86_64) and Linux with PipeWire. The provided Linux binary package is built on CachyOS x86_64; older distributions may require a source build. It is not a portable AppImage or Flatpak.
+LinMic 0.5.x targets Android 8+ (arm64-v8a, armeabi-v7a, x86_64) and Linux with PipeWire. The provided Linux binary package is built on CachyOS x86_64; older distributions may require a source build. It is not a portable AppImage or Flatpak.
 
 1. Run the checks in README, including a short PipeWire integration test on a real user session.
 2. Run `cargo build --locked --release --workspace` and `python3 scripts/generate-notices.py`.

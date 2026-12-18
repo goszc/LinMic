@@ -1,1 +1,19 @@
-<resources><attr name="surfaceColor" format="color"/><attr name="strokeColor" format="color"/><attr name="secondaryColor" format="color"/><attr name="softAccentColor" format="color"/></resources>
+<resources>
+    <attr name="bgColor" format="color"/>
+    <attr name="surfaceTop" format="color"/>
+    <attr name="surfaceBottom" format="color"/>
+    <attr name="heroTop" format="color"/>
+    <attr name="heroBottom" format="color"/>
+    <attr name="strokeColor" format="color"/>
+    <attr name="heroStroke" format="color"/>
+    <attr name="surfaceColor" format="color"/>
+    <attr name="secondaryColor" format="color"/>
+    <attr name="softAccentColor" format="color"/>
+    <attr name="accentColor" format="color"/>
+    <attr name="accentColor2" format="color"/>
+    <attr name="accentContrast" format="color"/>
+    <attr name="glowColor" format="color"/>
+    <attr name="violetColor" format="color"/>
+    <attr name="warningColor" format="color"/>
+    <attr name="trackColor" format="color"/>
+</resources>

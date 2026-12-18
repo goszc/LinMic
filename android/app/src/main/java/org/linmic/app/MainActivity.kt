@@ -1,6 +1,8 @@
 package org.linmic.app
 
 import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.*
@@ -11,10 +13,13 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.*
 import android.provider.Settings
+import android.content.res.ColorStateList
 import android.text.InputFilter
 import android.text.InputType
+import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import kotlin.math.log10
 
@@ -30,6 +35,7 @@ class MainActivity : Activity() {
     private var textUpdated=0L
     private var renderedState: StreamState?=null
     private var renderedMute=false
+    private var pulse:ObjectAnimator?=null
     private val profiles=listOf("ultra","balanced","stable")
     private val profileHints=intArrayOf(R.string.profile_ultra_help,R.string.profile_balanced_help,R.string.profile_stable_help)
     private val update=object:Runnable { override fun run() { render(); handler.postDelayed(this,125) } }
@@ -40,6 +46,7 @@ class MainActivity : Activity() {
         setTheme(if(dark) R.style.AppThemeDark else R.style.AppTheme)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        pulse=ObjectAnimator.ofFloat(view<View>(R.id.status_dot),View.ALPHA,0.35f,1f).apply{duration=950;repeatCount=ValueAnimator.INFINITE;repeatMode=ValueAnimator.REVERSE}
         view<View>(R.id.root).setOnApplyWindowInsetsListener { v,insets ->
             @Suppress("DEPRECATION")
             v.setPadding(insets.systemWindowInsetLeft,insets.systemWindowInsetTop,insets.systemWindowInsetRight,insets.systemWindowInsetBottom)
@@ -91,12 +98,25 @@ class MainActivity : Activity() {
     }
     override fun onSaveInstanceState(outState:Bundle){outState.putInt("tab",selectedTab);super.onSaveInstanceState(outState)}
     private fun tab(index:Int) {
+        val previous=selectedTab
         selectedTab=index
         textUpdated=0
-        listOf(R.id.panel_mic,R.id.panel_connection,R.id.panel_health).forEachIndexed { i,id -> view<View>(id).visibility=if(i==index)View.VISIBLE else View.GONE }
-        listOf(R.id.tab_mic,R.id.tab_connection,R.id.tab_health).forEachIndexed { i,id -> view<Button>(id).apply { isSelected=i==index;setBackgroundResource(if(i==index)R.drawable.soft_card else android.R.color.transparent);alpha=if(i==index)1f else 0.65f;setTypeface(null,if(i==index)android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL) } }
+        listOf(R.id.panel_mic,R.id.panel_connection,R.id.panel_health).forEachIndexed { i,id ->
+            val panel=view<View>(id)
+            if(i==index){
+                panel.visibility=View.VISIBLE
+                if(previous!=index){
+                    panel.animate().cancel()
+                    panel.alpha=0f
+                    panel.translationY=14f*resources.displayMetrics.density
+                    panel.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(DecelerateInterpolator()).start()
+                }
+            } else panel.visibility=View.GONE
+        }
+        listOf(R.id.tab_mic,R.id.tab_connection,R.id.tab_health).forEachIndexed { i,id -> view<Button>(id).apply { isSelected=i==index;setBackgroundResource(if(i==index)R.drawable.soft_card else android.R.color.transparent);alpha=if(i==index)1f else 0.7f } }
         view<ScrollView>(R.id.scroll).scrollTo(0,0)
     }
+    private fun themeColor(attr:Int):Int { val tv=TypedValue();theme.resolveAttribute(attr,tv,true);return tv.data }
     private val inputCallback=object:android.media.AudioDeviceCallback() {
         override fun onAudioDevicesAdded(devices:Array<out AudioDeviceInfo>) { refreshInputs() }
         override fun onAudioDevicesRemoved(devices:Array<out AudioDeviceInfo>) { refreshInputs() }
@@ -153,18 +173,31 @@ class MainActivity : Activity() {
         if(requestCode==2)connect()
     }
     private fun render() {
-        if(selectedTab==0)view<WaveformView>(R.id.waveform).update(StreamModel.meter)
+        val meter=StreamModel.meter
+        val state=StreamModel.state
+        val running=active()
+        val orbRunning=state is StreamState.Streaming
+        val isMuted=state is StreamState.Muted||StreamModel.muted
+        if(selectedTab==0){
+            view<WaveformView>(R.id.waveform).update(meter)
+            view<LevelOrbView>(R.id.orb).update(meter[1],orbRunning,isMuted)
+            val dot=view<View>(R.id.status_dot)
+            dot.backgroundTintList=ColorStateList.valueOf(when { isMuted->themeColor(R.attr.warningColor); running->themeColor(R.attr.accentColor); else->themeColor(R.attr.secondaryColor) })
+            val pulseOn=orbRunning&&!isMuted&&StreamModel.health!=CaptureMonitor.Health.SYSTEM_BLOCKED
+            if(pulseOn){ if(pulse?.isStarted!=true) pulse?.start() }
+            else { pulse?.cancel();dot.alpha=if(running)0.8f else 0.4f }
+        }
         val now=SystemClock.elapsedRealtime()
-        if(now-textUpdated<1000 && renderedState==StreamModel.state && renderedMute==StreamModel.muted)return
-        textUpdated=now;renderedState=StreamModel.state;renderedMute=StreamModel.muted
-        val meter=StreamModel.meter;val server=StreamModel.server;val health=StreamModel.health;val running=active()
+        if(now-textUpdated<1000 && renderedState==state && renderedMute==StreamModel.muted)return
+        textUpdated=now;renderedState=state;renderedMute=StreamModel.muted
+        val server=StreamModel.server;val health=StreamModel.health
         val problem=health in listOf(CaptureMonitor.Health.SYSTEM_BLOCKED,CaptureMonitor.Health.CAPTURE_STALLED,CaptureMonitor.Health.SEND_STALLED,CaptureMonitor.Health.DELIVERY_STALLED,CaptureMonitor.Health.DIGITAL_SILENCE)
-        val status=when(val state=StreamModel.state){
+        val status=when(val s=state){
             StreamState.Idle->getString(R.string.idle);StreamState.Connecting->getString(R.string.connecting)
             StreamState.Streaming->getString(when(health){CaptureMonitor.Health.SYSTEM_BLOCKED->R.string.system_blocked;CaptureMonitor.Health.DIGITAL_SILENCE->R.string.digital_silence;CaptureMonitor.Health.CAPTURE_STALLED,CaptureMonitor.Health.SEND_STALLED,CaptureMonitor.Health.DELIVERY_STALLED->R.string.audio_stalled;CaptureMonitor.Health.QUIET->R.string.streaming;else->R.string.streaming})
             StreamState.Muted->getString(R.string.muted)
-            is StreamState.Reconnecting->getString(R.string.reconnecting,state.attempt)
-            is StreamState.Error->getString(R.string.error)+": "+state.message
+            is StreamState.Reconnecting->getString(R.string.reconnecting,s.attempt)
+            is StreamState.Error->getString(R.string.error)+": "+s.message
         }
         view<TextView>(R.id.status).apply{if(text.toString()!=status)text=status}
         val elapsed=if(running)(SystemClock.elapsedRealtime()-StreamModel.startedAt).coerceAtLeast(0)/1000 else 0
@@ -185,7 +218,6 @@ class MainActivity : Activity() {
             view<TextView>(R.id.stats).text=getString(R.string.stats,server.optDouble("estimated_latency_ms",0.0),server.optDouble("rtt_ms",0.0),server.optDouble("jitter_ms",0.0),server.optDouble("loss_percent",0.0),server.optDouble("jitter_buffer_ms",0.0),20*log10(meter[0].coerceAtLeast(0.000001f)),peak)
             view<TextView>(R.id.diagnostics).text=getString(R.string.diagnostic_values,meter[2],meter[3],meter[4],meter[5],meter[8],meter[9],meter[10],meter[11],meter[12])
         }
-        if(selectedTab==0)view<WaveformView>(R.id.waveform).update(meter)
     }
     private fun showReport() {
         val report=SessionDiagnostics(this).report()
@@ -208,5 +240,5 @@ class MainActivity : Activity() {
         }}.show()
     }
     override fun onResume(){super.onResume();getSystemService(AudioManager::class.java).registerAudioDeviceCallback(inputCallback,handler);StreamModel.activityVisible=true;batteryExempt=getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName);discovery.start();handler.post(update)}
-    override fun onPause(){getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(inputCallback);StreamModel.activityVisible=false;discovery.stop();handler.removeCallbacks(update);super.onPause()}
+    override fun onPause(){getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(inputCallback);StreamModel.activityVisible=false;discovery.stop();handler.removeCallbacks(update);pulse?.cancel();super.onPause()}
 }
