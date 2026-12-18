@@ -1,4 +1,5 @@
 pub mod jitter;
+pub mod voice;
 use anyhow::{ensure, Result};
 pub use rtrb::{Consumer, Producer, RingBuffer};
 use std::ffi::{c_int, c_void};

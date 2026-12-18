@@ -73,10 +73,13 @@ pub fn local(s: &Shared, v: Value) -> Result<Value> {
             match key {
                 "gain-db" => config.audio.gain_db = value.parse()?,
                 "profile" => config.audio.default_profile = value.into(),
+                "denoise" => config.audio.denoise = serde_json::from_value(json!(value))?,
                 "noise-gate" => config.audio.noise_gate = value.parse()?,
                 "agc" => config.audio.agc = value.parse()?,
                 "jitter-target" => config.jitter.target_ms = value.parse()?,
-                _ => bail!("Supported settings: gain-db, profile, noise-gate, agc, jitter-target"),
+                _ => bail!(
+                    "Supported settings: gain-db, profile, denoise, noise-gate, agc, jitter-target"
+                ),
             };
             config.save()?;
             a.config = config;
@@ -282,11 +285,11 @@ fn client(socket: TcpStream, identity: &linmic_network::Identity, s: &Shared) ->
         )?;
         bail!("another phone is connected");
     };
-    write_json(
-        &mut io,
-        &json!({"type":"hello_ack","protocol":1,"session_id":id,"udp_port":port,"audio_key":hex::encode(key),"frame_samples":frame}),
-    )?;
     let result = (|| -> Result<()> {
+        write_json(
+            &mut io,
+            &json!({"type":"hello_ack","protocol":1,"session_id":id,"udp_port":port,"audio_key":hex::encode(key),"frame_samples":frame}),
+        )?;
         while !s.stop.load(Ordering::Acquire) {
             let v = read_json(&mut io)?;
             let received_us = linmic_common::monotonic_us();

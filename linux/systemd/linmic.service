@@ -4,6 +4,8 @@ After=pipewire.service
 Wants=pipewire.service
 
 [Service]
+RuntimeDirectory=linmic
+RuntimeDirectoryMode=0700
 ExecStart=/usr/bin/linmicd
 Restart=always
 RestartSec=2

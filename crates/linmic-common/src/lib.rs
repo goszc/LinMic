@@ -7,6 +7,24 @@ use std::{
     sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
 };
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Denoise {
+    Off,
+    Natural,
+    #[default]
+    Strong,
+}
+impl Denoise {
+    pub fn mix(self) -> f32 {
+        match self {
+            Self::Off => 0.,
+            Self::Natural => 0.85,
+            Self::Strong => 1.,
+        }
+    }
+}
+
 pub const RATE: usize = 48_000;
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -41,6 +59,7 @@ pub struct Network {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Audio {
+    pub denoise: Denoise,
     pub gain_db: f32,
     pub default_profile: String,
     pub noise_gate: bool,
@@ -79,6 +98,7 @@ impl Default for Audio {
         Self {
             gain_db: 0.,
             default_profile: "balanced".into(),
+            denoise: Denoise::default(),
             noise_gate: false,
             agc: false,
         }

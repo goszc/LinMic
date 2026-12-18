@@ -18,6 +18,25 @@ Use o microfone do Android como uma entrada de áudio do Linux: nativo, sem cont
 
 O APK de release 0.5.0 usa uma nova identidade de assinatura. **Quem instalou 0.1.0, 0.2.x ou 0.3.0 precisa desinstalar o app uma vez antes de instalar esta release.** Atualizações futuras devem manter a chave de release; faça backup de `~/.local/share/linmic-signing`.
 
+## Filtro de voz no Linux
+
+Na aba **Microfone**, escolha **Redução de ruído**. A alteração vale durante a transmissão e fica salva no computador. O APK 0.5.0 continua compatível. Para ouvir o resultado, conecte fones de ouvido e ligue **Ouvir meu microfone**.
+
+| Modo | Quando usar |
+| --- | --- |
+| Forte (padrão) | Para reduzir ruído contínuo e atenuar o fundo nas pausas. Se a fala baixa perder detalhes, experimente Natural. |
+| Natural | Para manter mais som ambiente e os finais de palavras sem a atenuação extra nas pausas. |
+| Desligada | Para música, instrumentos ou comparação direta. O ganho e o limitador continuam ativos. |
+
+O receptor usa [nnnoiseless](https://github.com/jneem/nnnoiseless), derivado do RNNoise, antes do ganho e fora do callback do PipeWire. O processamento é local. Não exige GPU, download de modelo ou serviço externo. O filtro acrescenta 10 ms nos perfis Balanced e Stable e 15 ms no Ultra. A estimativa de latência já inclui esse atraso. Não separa duas pessoas falando nem cancela o eco dos alto-falantes.
+
+Para comparar os modos com uma amostra de fala local, sem ligar o microfone, use o comando abaixo. O exemplo adiciona o mesmo ruído sintético às três versões e compara o resultado com a referência alinhada no tempo. Os resultados dependem da gravação. O teste não mede a qualidade percebida em uma chamada.
+
+```bash
+ffmpeg -v error -i /usr/share/sounds/alsa/Front_Center.wav -ar 48000 -ac 1 -f s16le - |
+  cargo run --locked -p linmic-audio --example voice_check
+```
+
 ## Áudio
 
 - Oboe → ring SPSC → Opus → UDP autenticado → jitter buffer → decoder → DSP → PipeWire.
@@ -43,6 +62,7 @@ linmic toggle-mute
 linmic disconnect
 linmic config set gain-db 6
 linmic config set agc true
+linmic config set denoise strong  # off, natural ou strong
 linmic config set noise-gate true
 linmic stats --watch
 linmic-hotkeys --check

@@ -15,12 +15,14 @@ pub fn run(socket: UdpSocket, mut output: Producer<Sample>, s: &Shared) -> Resul
         config.jitter.adaptive,
     );
     let mut decoder = Decoder::new()?;
+    let mut voice = linmic_audio::voice::VoiceFilter::default();
     let mut dsp = Dsp::default();
     dsp.reset();
     let mut drift = Drift::default();
     let mut replay = Replay::default();
     let mut current = 0;
     let mut last_packet = None;
+    let mut last_seq = None;
     let mut epoch = 0;
     let mut buffer = [0; MAX_DATAGRAM + 1];
     let mut pcm = [0i16; 960];
@@ -28,7 +30,7 @@ pub fn run(socket: UdpSocket, mut output: Producer<Sample>, s: &Shared) -> Resul
     let mut resampled = [0f32; 980];
     let mut misses = 0;
     while !s.stop.load(Ordering::Acquire) {
-        let (session, muted, gain, gate, agc) = {
+        let (session, muted, gain, gate, agc, denoise) = {
             let a = s.app.lock().unwrap();
             (
                 a.session.clone(),
@@ -36,6 +38,7 @@ pub fn run(socket: UdpSocket, mut output: Producer<Sample>, s: &Shared) -> Resul
                 a.config.audio.gain_db,
                 a.config.audio.noise_gate,
                 a.config.audio.agc,
+                a.config.audio.denoise,
             )
         };
         let active = session
@@ -46,10 +49,12 @@ pub fn run(socket: UdpSocket, mut output: Producer<Sample>, s: &Shared) -> Resul
             jitter.reset();
             decoder.reset();
             dsp.reset();
+            voice.reset();
             drift = Drift::default();
             replay = Replay::default();
             current = id;
             last_packet = None;
+            last_seq = None;
             misses = 0;
             epoch = s.stats.generation.load(Ordering::Acquire);
         }
@@ -75,17 +80,28 @@ pub fn run(socket: UdpSocket, mut output: Producer<Sample>, s: &Shared) -> Resul
                         return Ok(());
                     }
                     let now = Instant::now();
+                    // A paused capture clock can resume forever behind playout.
+                    // Only playable frames refresh this deadline. Never rewind the
+                    // authentication/replay window when re-anchoring audio.
                     if last_packet.is_some_and(|t: Instant| {
-                        now.duration_since(t) > Duration::from_millis(500)
-                    }) {
+                        now.duration_since(t) >= Duration::from_millis(150)
+                    }) && last_seq.is_some_and(|seq| linmic_protocol::newer(h.sequence, seq))
+                    {
+                        misses = 0;
+                        s.silent.store(true, Ordering::Release);
                         jitter.reset();
                         decoder.reset();
                         dsp.reset();
+                        voice.reset();
                         drift = Drift::default();
                     }
-                    last_packet = Some(now);
+                    let seq = h.sequence;
                     match jitter.push(Packet::new(h, data), now) {
                         Push::Accepted => {
+                            last_packet = Some(now);
+                            if last_seq.is_none_or(|old| linmic_protocol::newer(seq, old)) {
+                                last_seq = Some(seq);
+                            }
                             s.stats.packets.fetch_add(1, Ordering::Relaxed);
                             s.stats.session_packets.fetch_add(1, Ordering::Relaxed);
                             s.stats.bytes.fetch_add(len as u64, Ordering::Relaxed);
@@ -173,6 +189,7 @@ pub fn run(socket: UdpSocket, mut output: Producer<Sample>, s: &Shared) -> Resul
                 }
             };
             let silent = muted || phone_muted || misses > 3;
+            voice.process(&mut pcm[..size], denoise.mix(), silent);
             let (rms, peak) = dsp.process(
                 &pcm[..size],
                 &mut processed[..size],
@@ -195,7 +212,7 @@ pub fn run(socket: UdpSocket, mut output: Producer<Sample>, s: &Shared) -> Resul
                 s.stats.overruns.fetch_add(1, Ordering::Relaxed);
             }
             // A disconnect or PC mute concurrent with decoding must always win.
-            let still_active = {
+            {
                 let mut a = s.app.lock().unwrap();
                 let active = a.session.as_ref().is_some_and(|x| x.id == id);
                 if active {
@@ -205,9 +222,10 @@ pub fn run(socket: UdpSocket, mut output: Producer<Sample>, s: &Shared) -> Resul
                         State::Streaming
                     };
                 }
-                active && !a.muted
-            };
-            s.silent.store(!still_active || silent, Ordering::Release);
+                if active {
+                    s.silent.store(a.muted || silent, Ordering::Release);
+                }
+            }
             s.stats.rms.store(rms.to_bits(), Ordering::Relaxed);
             s.stats.peak.store(peak.to_bits(), Ordering::Relaxed);
             for (i, bucket) in processed[..size].chunks(size / 32).take(32).enumerate() {

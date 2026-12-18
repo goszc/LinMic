@@ -11,7 +11,9 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | anstyle-query 1.1.6 | MIT OR Apache-2.0 | [notices](docs/licenses/anstyle-query-1.1.6) |
 | anstyle-wincon 3.0.12 | MIT OR Apache-2.0 | [notices](docs/licenses/anstyle-wincon-3.0.12) |
 | anyhow 1.0.105 | MIT OR Apache-2.0 | [notices](docs/licenses/anyhow-1.0.105) |
+| anymap3 1.1.0 | BlueOak-1.0.0 OR MIT OR Apache-2.0 | [notices](docs/licenses/anymap3-1.1.0) |
 | arc-swap 1.9.5 | MIT OR Apache-2.0 | [notices](docs/licenses/arc-swap-1.9.5) |
+| array-init 2.1.0 | MIT OR Apache-2.0 | [notices](docs/licenses/array-init-2.1.0) |
 | async-broadcast 0.7.2 | MIT OR Apache-2.0 | [notices](docs/licenses/async-broadcast-0.7.2) |
 | async-channel 2.5.0 | Apache-2.0 OR MIT | [notices](docs/licenses/async-channel-2.5.0) |
 | async-executor 1.14.1 | Apache-2.0 OR MIT | [notices](docs/licenses/async-executor-1.14.1) |
@@ -55,6 +57,7 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | deranged 0.5.9 | MIT OR Apache-2.0 | [notices](docs/licenses/deranged-0.5.9) |
 | digest 0.10.7 | MIT OR Apache-2.0 | [notices](docs/licenses/digest-0.10.7) |
 | dispatch2 0.3.1 | Zlib OR Apache-2.0 OR MIT | [notices](docs/licenses/dispatch2-0.3.1) |
+| easyfft 0.4.2 | MIT OR Apache-2.0 | [notices](docs/licenses/easyfft-0.4.2) |
 | endi 1.1.1 | MIT | [notices](docs/licenses/endi-1.1.1) |
 | enumflags2 0.7.12 | MIT OR Apache-2.0 | [notices](docs/licenses/enumflags2-0.7.12) |
 | enumflags2_derive 0.7.12 | MIT OR Apache-2.0 | [notices](docs/licenses/enumflags2_derive-0.7.12) |
@@ -81,6 +84,7 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | gdk4 0.10.3 | MIT | [notices](docs/licenses/gdk4-0.10.3) |
 | gdk4-sys 0.10.3 | MIT | [notices](docs/licenses/gdk4-sys-0.10.3) |
 | generic-array 0.14.7 | MIT | [notices](docs/licenses/generic-array-0.14.7) |
+| generic_singleton 0.5.3 | MIT OR Apache-2.0 | [notices](docs/licenses/generic_singleton-0.5.3) |
 | getrandom 0.2.17 | MIT OR Apache-2.0 | [notices](docs/licenses/getrandom-0.2.17) |
 | getrandom 0.4.4 | MIT OR Apache-2.0 | [notices](docs/licenses/getrandom-0.4.4) |
 | gio 0.21.5 | MIT | [notices](docs/licenses/gio-0.21.5) |
@@ -118,7 +122,11 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | memoffset 0.9.1 | MIT | [notices](docs/licenses/memoffset-0.9.1) |
 | mio 1.2.6 | MIT | [notices](docs/licenses/mio-1.2.6) |
 | nix 0.32.0 | MIT | [notices](docs/licenses/nix-0.32.0) |
+| nnnoiseless 0.5.2 | BSD-3-Clause | [notices](docs/licenses/nnnoiseless-0.5.2) |
+| num-complex 0.4.6 | MIT OR Apache-2.0 | [notices](docs/licenses/num-complex-0.4.6) |
 | num-conv 0.2.2 | MIT OR Apache-2.0 | [notices](docs/licenses/num-conv-0.2.2) |
+| num-integer 0.1.47 | MIT OR Apache-2.0 | [notices](docs/licenses/num-integer-0.1.47) |
+| num-traits 0.2.19 | MIT OR Apache-2.0 | [notices](docs/licenses/num-traits-0.2.19) |
 | objc2 0.6.5 | MIT | [notices](docs/licenses/objc2-0.6.5) |
 | objc2-encode 4.1.0 | MIT | [notices](docs/licenses/objc2-encode-4.1.0) |
 | once_cell 1.21.4 | MIT OR Apache-2.0 | [notices](docs/licenses/once_cell-1.21.4) |
@@ -128,6 +136,8 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | pango 0.21.5 | MIT | [notices](docs/licenses/pango-0.21.5) |
 | pango-sys 0.21.5 | MIT | [notices](docs/licenses/pango-sys-0.21.5) |
 | parking 2.2.1 | Apache-2.0 OR MIT | [notices](docs/licenses/parking-2.2.1) |
+| parking_lot 0.12.5 | MIT OR Apache-2.0 | [notices](docs/licenses/parking_lot-0.12.5) |
+| parking_lot_core 0.9.12 | MIT OR Apache-2.0 | [notices](docs/licenses/parking_lot_core-0.9.12) |
 | pastey 0.2.3 | MIT OR Apache-2.0 | [notices](docs/licenses/pastey-0.2.3) |
 | pem 3.0.6 | MIT | [notices](docs/licenses/pem-3.0.6) |
 | pin-project-lite 0.2.19 | Apache-2.0 OR MIT | [notices](docs/licenses/pin-project-lite-0.2.19) |
@@ -137,6 +147,7 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | poly1305 0.8.0 | Apache-2.0 OR MIT | [notices](docs/licenses/poly1305-0.8.0) |
 | powerfmt 0.2.1 | MIT OR Apache-2.0 | [notices](docs/licenses/powerfmt-0.2.1) |
 | ppv-lite86 0.2.21 | MIT OR Apache-2.0 | [notices](docs/licenses/ppv-lite86-0.2.21) |
+| primal-check 0.3.4 | MIT OR Apache-2.0 | [notices](docs/licenses/primal-check-0.3.4) |
 | proc-macro-crate 3.5.0 | MIT OR Apache-2.0 | [notices](docs/licenses/proc-macro-crate-3.5.0) |
 | proc-macro2 1.0.107 | MIT OR Apache-2.0 | [notices](docs/licenses/proc-macro2-1.0.107) |
 | quote 1.0.47 | MIT OR Apache-2.0 | [notices](docs/licenses/quote-1.0.47) |
@@ -145,9 +156,12 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | rand_chacha 0.3.1 | MIT OR Apache-2.0 | [notices](docs/licenses/rand_chacha-0.3.1) |
 | rand_core 0.6.4 | MIT OR Apache-2.0 | [notices](docs/licenses/rand_core-0.6.4) |
 | rcgen 0.13.2 | MIT OR Apache-2.0 | [notices](docs/licenses/rcgen-0.13.2) |
+| realfft 3.5.1 | MIT | [notices](docs/licenses/realfft-3.5.1) |
+| redox_syscall 0.5.18 | MIT | [notices](docs/licenses/redox_syscall-0.5.18) |
 | ring 0.17.14 | Apache-2.0 AND ISC | [notices](docs/licenses/ring-0.17.14) |
 | rtrb 0.3.6 | MIT OR Apache-2.0 | [notices](docs/licenses/rtrb-0.3.6) |
 | rustc_version 0.4.1 | MIT OR Apache-2.0 | [notices](docs/licenses/rustc_version-0.4.1) |
+| rustfft 6.4.1 | MIT OR Apache-2.0 | [notices](docs/licenses/rustfft-6.4.1) |
 | rustix 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | [notices](docs/licenses/rustix-1.1.6) |
 | rustls 0.23.49 | Apache-2.0 OR ISC OR MIT | [notices](docs/licenses/rustls-0.23.49) |
 | rustls-pki-types 1.16.0 | MIT OR Apache-2.0 | [notices](docs/licenses/rustls-pki-types-1.16.0) |
@@ -170,6 +184,7 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | socket2 0.5.10 | MIT OR Apache-2.0 | [notices](docs/licenses/socket2-0.5.10) |
 | spake2 0.4.0 | MIT OR Apache-2.0 | [notices](docs/licenses/spake2-0.4.0) |
 | spin 0.9.9 | MIT | [notices](docs/licenses/spin-0.9.9) |
+| strength_reduce 0.2.4 | MIT OR Apache-2.0 | [notices](docs/licenses/strength_reduce-0.2.4) |
 | strsim 0.11.1 | MIT | [notices](docs/licenses/strsim-0.11.1) |
 | subtle 2.6.1 | BSD-3-Clause | [notices](docs/licenses/subtle-2.6.1) |
 | syn 2.0.119 | MIT OR Apache-2.0 | [notices](docs/licenses/syn-2.0.119) |
@@ -192,6 +207,7 @@ LinMic is GPL-3.0-or-later. Dependencies retain the licenses below. This invento
 | tracing 0.1.45 | MIT | [notices](docs/licenses/tracing-0.1.45) |
 | tracing-attributes 0.1.32 | MIT | [notices](docs/licenses/tracing-attributes-0.1.32) |
 | tracing-core 0.1.37 | MIT | [notices](docs/licenses/tracing-core-0.1.37) |
+| transpose 0.2.3 | MIT OR Apache-2.0 | [notices](docs/licenses/transpose-0.2.3) |
 | typenum 1.20.1 | MIT OR Apache-2.0 | [notices](docs/licenses/typenum-1.20.1) |
 | uds_windows 1.2.1 | MIT | [notices](docs/licenses/uds_windows-1.2.1) |
 | unicode-ident 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | [notices](docs/licenses/unicode-ident-1.0.27) |

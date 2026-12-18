@@ -24,6 +24,9 @@ struct Args {
     code: Option<String>,
     #[arg(long, default_value_t = 0)]
     loss_every: u32,
+    /// Pause capture after 40 frames without advancing the sequence number.
+    #[arg(long, default_value_t = 0)]
+    stall_ms: u64,
     #[arg(long, default_value_t = 0)]
     mute_after: u64,
 }
@@ -85,6 +88,10 @@ fn main() -> Result<()> {
     while start.elapsed() < Duration::from_secs(a.seconds) {
         if seq == u32::MAX {
             break;
+        }
+        if seq == 40 && a.stall_ms > 0 {
+            std::thread::sleep(Duration::from_millis(a.stall_ms));
+            due = Instant::now();
         }
         if ping.elapsed() >= Duration::from_millis(100) {
             let t = Instant::now();

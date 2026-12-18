@@ -11,32 +11,32 @@ use std::{
     time::Duration,
 };
 
-const ORB_SIZE: i32 = 200;
+const ORB_SIZE: i32 = 148;
 const TAU: f64 = std::f64::consts::TAU;
 
 const CSS: &str = r#"
 window { background-color: #090d12; color: #eaf4f1; }
 label { color: #eaf4f1; }
-.brand { font-size: 28px; font-weight: 800; color: #f6fbf9; }
-.tagline { font-size: 13px; color: #8ea3a0; }
-.card { background-color: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 22px; padding: 16px 18px; }
-.hero-card { background-image: linear-gradient(to bottom right, rgba(94, 234, 212, 0.11), rgba(255, 255, 255, 0.03)); background-color: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 24px; padding: 16px 18px; }
+.brand { font-size: 23px; font-weight: 800; color: #f6fbf9; }
+.tagline { font-size: 13px; color: #adbfca; }
+.card { background-color: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 16px; padding: 12px 16px; }
+.hero-card { background-image: linear-gradient(to bottom right, rgba(94, 234, 212, 0.11), rgba(255, 255, 255, 0.03)); background-color: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 18px; padding: 12px 16px; }
 .status-pill { background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 6px 14px 6px 9px; }
 .pill-label { font-size: 11px; font-weight: 700; color: #b8ccc6; }
-.hero-title { font-size: 21px; font-weight: 700; color: #f6fbf9; }
-.hero-sub { font-size: 13px; color: #8ea3a0; }
-.level-value { font-size: 38px; font-weight: 800; color: #f6fbf9; }
+.hero-title { font-size: 19px; font-weight: 700; color: #f6fbf9; }
+.hero-sub { font-size: 13px; color: #adbfca; }
+.level-value { font-size: 23px; font-weight: 800; color: #f6fbf9; }
 .orb-caption { font-size: 11px; font-weight: 700; color: #7b918d; }
 .row-title { font-size: 15px; font-weight: 600; color: #eaf4f1; }
 .section-title { font-size: 14px; font-weight: 700; color: #d8e7e3; }
-.dim-label { font-size: 13px; color: #8ea3a0; }
-.mono { font-family: monospace; font-size: 12px; color: #8ea3a0; }
+.dim-label { font-size: 13px; color: #adbfca; }
+.mono { font-family: monospace; font-size: 12px; color: #adbfca; }
 .tabbar { background-color: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 15px; padding: 4px; }
-button { background-color: rgba(255, 255, 255, 0.06); background-image: none; color: #eaf4f1; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 11px 16px; font-weight: 600; min-height: 0; transition-property: background-color, border-color, color; transition-duration: 160ms; transition-timing-function: ease; }
+button { background-color: rgba(255, 255, 255, 0.06); background-image: none; color: #eaf4f1; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 8px 13px; font-weight: 600; min-height: 0; transition-property: background-color, border-color, color; transition-duration: 160ms; transition-timing-function: ease; }
 button:hover { background-color: rgba(255, 255, 255, 0.10); }
 button:active { background-color: rgba(255, 255, 255, 0.14); }
 button:disabled { opacity: 0.38; }
-button.tab-button { background-color: transparent; border-color: transparent; border-radius: 11px; padding: 9px 12px; font-size: 13px; color: #8ea3a0; }
+button.tab-button { background-color: transparent; border-color: transparent; border-radius: 11px; padding: 9px 12px; font-size: 13px; color: #adbfca; }
 button.tab-button:hover { background-color: rgba(255, 255, 255, 0.05); color: #eaf4f1; }
 button.tab-button:checked { background-color: rgba(94, 234, 212, 0.14); border-color: rgba(94, 234, 212, 0.28); color: #eafff8; }
 button.suggested-action { background-image: linear-gradient(135deg, #5eead4, #2dd4bf); background-color: #2dd4bf; color: #052d28; border-color: transparent; }
@@ -53,18 +53,18 @@ button.chip:hover { background-color: rgba(94, 234, 212, 0.14); color: #eafff8; 
 scale { padding: 4px 0; }
 scale trough { background-color: rgba(255, 255, 255, 0.08); border-radius: 999px; min-height: 6px; }
 scale highlight { background-color: #5eead4; background-image: linear-gradient(90deg, #2dd4bf, #5eead4); border-radius: 999px; }
-scale slider { background-color: #f6fbf9; border-radius: 999px; min-width: 18px; min-height: 18px; border: 1px solid rgba(0, 0, 0, 0.25); }
+scale slider { margin: -6px 0; background-color: #f6fbf9; border-radius: 999px; min-width: 18px; min-height: 18px; border: 1px solid rgba(0, 0, 0, 0.25); }
 switch { background-color: rgba(255, 255, 255, 0.10); border-radius: 999px; min-width: 46px; min-height: 26px; }
 switch:checked { background-color: #2dd4bf; }
 switch slider { background-color: #f6fbf9; border-radius: 999px; min-width: 20px; min-height: 20px; margin: 3px; }
 dropdown { background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 8px 12px; color: #eaf4f1; }
 dropdown > button { background-color: transparent; border: none; padding: 0; }
 .stat-tile { background-color: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 16px; padding: 14px; }
-.stat-label { font-size: 11px; font-weight: 700; color: #8ea3a0; }
+.stat-label { font-size: 11px; font-weight: 700; color: #adbfca; }
 .stat-value { font-size: 20px; font-weight: 700; color: #f6fbf9; }
 scrolledwindow { background: transparent; }
 scrolledwindow > viewport { background: transparent; }
-scrollbar slider { background-color: rgba(255, 255, 255, 0.14); border-radius: 999px; min-width: 5px; min-height: 24px; }
+scrollbar slider { margin: 0; background-color: rgba(255, 255, 255, 0.14); border-radius: 999px; min-width: 5px; min-height: 24px; }
 "#;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -105,40 +105,6 @@ fn draw_backdrop(cr: &cairo::Context, w: f64, h: f64) {
     glow.add_color_stop_rgba(1.0, 0.035, 0.051, 0.071, 0.0);
     let _ = cr.set_source(&glow);
     let _ = cr.paint();
-    let glow2 = cairo::RadialGradient::new(w * 0.94, h * 0.96, 0., w * 0.94, h * 0.96, w * 0.85);
-    glow2.add_color_stop_rgba(0.0, 0.34, 0.27, 0.78, 0.13);
-    glow2.add_color_stop_rgba(0.55, 0.20, 0.18, 0.50, 0.04);
-    glow2.add_color_stop_rgba(1.0, 0.035, 0.051, 0.071, 0.0);
-    let _ = cr.set_source(&glow2);
-    let _ = cr.paint();
-    let glow3 = cairo::RadialGradient::new(w * 0.08, h * 0.92, 0., w * 0.08, h * 0.92, w * 0.6);
-    glow3.add_color_stop_rgba(0.0, 0.16, 0.72, 0.62, 0.08);
-    glow3.add_color_stop_rgba(1.0, 0.035, 0.051, 0.071, 0.0);
-    let _ = cr.set_source(&glow3);
-    let _ = cr.paint();
-    // Fine grain and dot texture.
-    let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
-    let step = 17.0;
-    let mut y = 4.0;
-    while y < h {
-        let mut x = 4.0;
-        while x < w {
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            let ox = (state & 0xff) as f64 / 255.0 * step;
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            let oy = (state & 0xff) as f64 / 255.0 * step;
-            let radius = 0.35 + ((state >> 9) & 0xff) as f64 / 255.0 * 0.65;
-            cr.set_source_rgba(1., 1., 1., 0.032);
-            cr.arc(x + ox, y + oy, radius, 0., TAU);
-            let _ = cr.fill();
-            x += step;
-        }
-        y += step;
-    }
 }
 
 fn draw_orb(cr: &cairo::Context, w: f64, h: f64, value: f64, phase: f64, tone: Tone, active: bool) {
@@ -291,9 +257,9 @@ fn build(app: &gtk::Application) {
         .application(app)
         .title("LinMic")
         .default_width(620)
-        .default_height(860)
+        .default_height(806)
         .build();
-    window.set_size_request(560, 700);
+    window.set_size_request(490, 550);
     let css = gtk::CssProvider::new();
     css.load_from_data(CSS);
     gtk::style_context_add_provider_for_display(
@@ -333,10 +299,7 @@ fn build(app: &gtk::Application) {
     let title = gtk::Label::new(Some("LinMic"));
     title.add_css_class("brand");
     title.set_xalign(0.);
-    let tagline = gtk::Label::new(Some(&tr(
-        "Your voice. Your computer.",
-        "Sua voz. Seu computador.",
-    )));
+    let tagline = gtk::Label::new(Some(&tr("Wireless microphone", "Microfone sem fio")));
     tagline.add_css_class("tagline");
     tagline.set_xalign(0.);
     brand_col.append(&title);
@@ -422,7 +385,10 @@ fn build(app: &gtk::Application) {
     content.append(&tab_bar);
 
     // Microphone page: hero card.
-    let hero = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let hero = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    let signal = gtk::Box::new(gtk::Orientation::Vertical, 5);
+    signal.set_valign(gtk::Align::Center);
+    signal.set_hexpand(true);
     hero.add_css_class("hero-card");
     let status = gtk::Label::new(Some(&tr("Connecting to daemon…", "Conectando ao daemon…")));
     status.add_css_class("hero-title");
@@ -432,8 +398,8 @@ fn build(app: &gtk::Application) {
     quick_metrics.add_css_class("hero-sub");
     quick_metrics.set_xalign(0.);
     quick_metrics.set_wrap(true);
-    hero.append(&status);
-    hero.append(&quick_metrics);
+    signal.append(&status);
+    signal.append(&quick_metrics);
     let orb_overlay = gtk::Overlay::new();
     orb_overlay.set_halign(gtk::Align::Center);
     orb_overlay.set_size_request(ORB_SIZE, ORB_SIZE);
@@ -478,7 +444,7 @@ fn build(app: &gtk::Application) {
     orb_overlay.add_overlay(&orb_center);
     hero.append(&orb_overlay);
     let waveform = gtk::DrawingArea::new();
-    waveform.set_content_height(54);
+    waveform.set_content_height(38);
     waveform.set_hexpand(true);
     {
         let (display, tone) = (wave_display.clone(), wave_tone.clone());
@@ -486,12 +452,45 @@ fn build(app: &gtk::Application) {
             draw_wave(cr, w as f64, h as f64, &display.borrow(), tone.get())
         });
     }
-    hero.append(&waveform);
+    signal.append(&waveform);
     let mute = gtk::Button::with_label(&tr("Mute microphone", "Mutar microfone"));
     mute.add_css_class("suggested-action");
-    mute.set_height_request(48);
-    hero.append(&mute);
+    mute.set_height_request(38);
+    signal.append(&mute);
+    hero.append(&signal);
     mic_page.append(&hero);
+
+    let filter = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    filter.add_css_class("card");
+    let heading = gtk::Label::new(Some(&tr("Noise suppression", "Redução de ruído")));
+    heading.add_css_class("row-title");
+    heading.set_xalign(0.);
+    filter.append(&heading);
+    let modes = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+    modes.set_homogeneous(true);
+    modes.add_css_class("tabbar");
+    let mut options: Vec<(&str, gtk::ToggleButton)> = Vec::new();
+    for (key, label) in [
+        ("off", tr("Off", "Desligada")),
+        ("natural", tr("Natural", "Natural")),
+        ("strong", tr("Strong", "Forte")),
+    ] {
+        let button = gtk::ToggleButton::with_label(&label);
+        if let Some((_, first)) = options.first() {
+            button.set_group(Some(first));
+        }
+        button.add_css_class("tab-button");
+        button.set_hexpand(true);
+        modes.append(&button);
+        options.push((key, button));
+    }
+    filter.append(&modes);
+    let hint = gtk::Label::new(None);
+    hint.set_wrap(true);
+    hint.set_xalign(0.);
+    hint.add_css_class("dim-label");
+    filter.append(&hint);
+    mic_page.append(&filter);
 
     // Monitor card.
     let monitor_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
@@ -530,7 +529,14 @@ fn build(app: &gtk::Application) {
     monitor_status.set_xalign(0.);
     monitor_status.add_css_class("dim-label");
     monitor_card.append(&monitor_status);
-    mic_page.append(&monitor_card);
+    monitor_note.set_visible(false);
+    monitor_volume_label.set_visible(false);
+    monitor_volume.set_visible(false);
+    monitor_status.set_visible(false);
+    listen.connect_active_notify(move |b| {
+        monitor_note.set_visible(b.is_active());
+        monitor_volume_label.set_visible(b.is_active());
+    });
 
     // Gain card.
     let gain_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
@@ -555,6 +561,7 @@ fn build(app: &gtk::Application) {
     }
     gain_card.append(&presets);
     mic_page.append(&gain_card);
+    mic_page.append(&monitor_card);
 
     // Connection page.
     let pair_card = gtk::Box::new(gtk::Orientation::Vertical, 12);
@@ -704,6 +711,7 @@ fn build(app: &gtk::Application) {
     }
     let application = app.downgrade();
     let mut last_state = String::new();
+    let mut last_mute = None;
     let (events_tx, events_rx) = mpsc::sync_channel::<(String, Value)>(8);
     std::thread::spawn(move || {
         let mut monitor = monitor::Monitor::default();
@@ -790,6 +798,15 @@ fn build(app: &gtk::Application) {
         }
     });
 
+    modes.set_sensitive(false);
+    for &(key, ref button) in &options {
+        let sender = tx.clone();
+        button.connect_clicked(move |b| {
+            if b.is_active() {
+                let _ = sender.send(json!({"type":"config-set","key":"denoise","value":key}));
+            }
+        });
+    }
     let monitor_updating = Rc::new(Cell::new(false));
     let mu = monitor_updating.clone();
     let t = tx.clone();
@@ -847,9 +864,11 @@ fn build(app: &gtk::Application) {
             wave_active.clone(),
             waveform.clone(),
         );
-        let (orb_canvas, orb_phase_draw) = (orb_canvas.clone(), orb_phase.clone());
-        let _ = orb_phase_draw;
-        glib::timeout_add_local(Duration::from_millis(40), move || {
+        let orb_canvas = orb_canvas.clone();
+        glib::timeout_add_local(Duration::from_millis(50), move || {
+            if !pulse.is_mapped() {
+                return glib::ControlFlow::Continue;
+            }
             let display = orb_display.get();
             let target = orb_target.get();
             let orb_on = orb_active.get();
@@ -865,6 +884,9 @@ fn build(app: &gtk::Application) {
             }
             let mut dirty = false;
             {
+                if !waveform.is_mapped() {
+                    return glib::ControlFlow::Continue;
+                }
                 let mut wd = wave_display.borrow_mut();
                 let wt = wave_target.borrow();
                 for (d, t) in wd.iter_mut().zip(wt.iter()) {
@@ -926,7 +948,14 @@ fn build(app: &gtk::Application) {
             } else {
                 monitor_status.set_text("");
             }
-            if let Some(error) = v.get("error") {
+            monitor_volume.set_visible(listen.is_active());
+            monitor_status.set_visible(!monitor_status.text().is_empty());
+            if let Some(error) = v.get("error").and_then(Value::as_str) {
+                modes.set_sensitive(false);
+                quick_metrics.set_text("");
+                level.set_text("—");
+                mute.set_sensitive(false);
+                listen.set_sensitive(false);
                 status.set_text(&format!(
                     "{}: {error}",
                     tr("Daemon unavailable", "Daemon indisponível")
@@ -1068,6 +1097,31 @@ fn build(app: &gtk::Application) {
                 dialog.set_child(Some(&list));
                 dialog.present();
             } else if kind == "status" {
+                let mode = v["denoise"].as_str().unwrap_or("");
+                modes.set_sensitive(!mode.is_empty());
+                for (key, button) in &options {
+                    if *key == mode && !button.is_active() {
+                        button.set_active(true);
+                    }
+                }
+                hint.set_text(&match mode {
+                    "strong" => tr(
+                        "Reduces background noise and softens pauses.",
+                        "Reduz o ruído de fundo e suaviza as pausas.",
+                    ),
+                    "natural" => tr(
+                        "Keeps more of your original voice.",
+                        "Preserva mais detalhes da sua voz.",
+                    ),
+                    "off" => tr(
+                        "Original audio without noise suppression.",
+                        "Áudio original sem redução de ruído.",
+                    ),
+                    _ => tr(
+                        "Update the LinMic service.",
+                        "Atualize o serviço do LinMic.",
+                    ),
+                });
                 let state = v["state"].as_str().unwrap_or("");
                 let muted = v["muted"].as_bool().unwrap_or(false);
                 if v["pairing_active"].as_bool() == Some(false) {
@@ -1105,9 +1159,9 @@ fn build(app: &gtk::Application) {
                     }
                 }
                 level.set_text(&if streaming && peak_db > -90. {
-                    format!("{:.0} dB", peak_db)
+                    format!("{:.0}", peak_db)
                 } else {
-                    "— dB".into()
+                    "—".into()
                 });
                 quick_metrics.set_text(&if state != "IDLE" {
                     format!(
@@ -1147,14 +1201,13 @@ fn build(app: &gtk::Application) {
                     }
                 }
                 last_state = state.into();
-                if let Some(ref tray) = tray {
-                    tray.update(|t| t.muted = muted);
+                if last_mute != Some(muted) {
+                    if let Some(ref tray) = tray {
+                        tray.update(|t| t.muted = muted);
+                    }
+                    last_mute = Some(muted);
                 }
-                status.set_text(&format!(
-                    "{} · {}",
-                    tr(state, state),
-                    v["phone"].as_str().unwrap_or("LinMic")
-                ));
+                status.set_text(v["phone"].as_str().unwrap_or(&tr(state, state)));
                 mute.set_label(&if muted {
                     tr("Unmute microphone", "Ativar microfone")
                 } else {

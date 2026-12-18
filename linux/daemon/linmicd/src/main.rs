@@ -60,11 +60,27 @@ impl Shared {
         s["address"] = json!(a.session.as_ref().map(|s| s.ip.to_string()));
         s["muted"] = json!(a.muted);
         s["revision"] = json!(a.revision);
+        s["denoise"] = json!(a.config.audio.denoise);
+        let delay = if a.session.is_none() || a.config.audio.denoise.mix() == 0. {
+            0.
+        } else if frame == 5. {
+            15.
+        } else {
+            10.
+        };
+        s["denoise_delay_ms"] = json!(delay);
         s["gain_db"] = json!(a.config.audio.gain_db);
-        s["profile"] = json!(a.config.audio.default_profile);
+        // The phone negotiates its frame size independently of the PC preference.
+        s["profile"] = json!(match a.session.as_ref().map(|s| s.frame) {
+            Some(240) => "ultra",
+            Some(480) => "balanced",
+            Some(960) => "stable",
+            _ => a.config.audio.default_profile.as_str(),
+        });
         s["rtt_ms"] = json!(a.rtt_ms);
         s["estimated_latency_ms"] = json!(
             frame
+                + delay
                 + a.rtt_ms / 2.
                 + s["jitter_buffer_ms"].as_f64().unwrap_or(20.)
                 + s["output_ring_ms"].as_f64().unwrap_or(0.)

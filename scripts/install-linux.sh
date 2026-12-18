@@ -2,6 +2,7 @@
 set -eu
 base=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 bin="$HOME/.local/bin"
+mkdir -p -m 0700 "$HOME/.local/share/linmic" "$HOME/.config/linmic"
 mkdir -p "$bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/scalable/apps" "$HOME/.config/systemd/user"
 if [ -d "$base/bin" ]; then source_dir="$base/bin"; else source_dir="$base/target/release"; fi
 for name in linmic linmicd linmic-gui linmic-hotkeys; do

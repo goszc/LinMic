@@ -42,6 +42,8 @@ pub struct JitterBuffer {
     max: u32,
     adaptive: bool,
     last_adjust: Instant,
+    late_since: Option<Instant>,
+    last_boost: Option<Instant>,
 }
 impl JitterBuffer {
     pub fn new(target: u32, min: u32, max: u32, adaptive: bool) -> Self {
@@ -57,6 +59,8 @@ impl JitterBuffer {
             max,
             adaptive,
             last_adjust: Instant::now(),
+            late_since: None,
+            last_boost: None,
         }
     }
     pub fn reset(&mut self) {
@@ -65,11 +69,41 @@ impl JitterBuffer {
         self.due = None;
         self.last_arrival = None;
         self.jitter_ms = 0.;
+        self.late_since = None;
+        self.last_boost = None;
+        self.last_adjust = Instant::now();
     }
+
+    // Late frames never reach the inter-arrival estimator. React to pairs
+    // within 100 ms, at most once per 250 ms, without replaying stale audio.
+    fn note_late(&mut self, now: Instant) {
+        if !self.adaptive
+            || self
+                .last_boost
+                .is_some_and(|t| now.duration_since(t) < Duration::from_millis(250))
+        {
+            return;
+        }
+        if self
+            .late_since
+            .is_none_or(|t| now.duration_since(t) > Duration::from_millis(100))
+        {
+            self.late_since = Some(now);
+            return;
+        }
+        let extra = 12.min(self.max.saturating_sub(self.target_ms));
+        self.target_ms += extra;
+        self.due = self.due.map(|d| d + Duration::from_millis(extra as u64));
+        self.last_adjust = now;
+        self.last_boost = Some(now);
+        self.late_since = None;
+    }
+
     pub fn push(&mut self, p: Packet, now: Instant) -> Push {
         let seq = p.header.sequence;
         if let Some(n) = self.next {
             if seq != n && !newer(seq, n) {
+                self.note_late(now);
                 return Push::Late;
             }
             if seq.wrapping_sub(n) >= SLOTS as u32 {
@@ -183,6 +217,28 @@ mod tests {
             Due::Packet(_)
         ));
     }
+    #[test]
+    fn late_burst_delays_next_frame_once_within_limit() {
+        for (adaptive, expected) in [(false, 20), (true, 28)] {
+            let mut j = JitterBuffer::new(20, 10, 28, adaptive);
+            let t = Instant::now();
+            let at = |ms| t + Duration::from_millis(ms);
+            j.push(p(0), t);
+            for i in 0..5 {
+                let _ = j.pop(at(20 + i * 10));
+            }
+            for i in 1..=4 {
+                assert_eq!(j.push(p(i), at(61)), Push::Late);
+            }
+            assert_eq!(j.target_ms, expected);
+            assert_eq!(j.push(p(5), at(62)), Push::Accepted);
+            if adaptive {
+                assert!(matches!(j.pop(at(70)), Due::Wait));
+            }
+            assert!(matches!(j.pop(at(78)), Due::Packet(_)));
+        }
+    }
+
     #[test]
     fn wrap() {
         let t = Instant::now();

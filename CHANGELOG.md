@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add local RNNoise-derived speech filtering with Off, Natural and Strong modes. Include processing delay in the latency estimate and clear filter history on mute and reconnection.
+- Adapt the playout buffer to bursts of late packets and report the active phone profile in diagnostics.
+- Re-anchor audio playout after capture stalls without resetting replay protection. Release sessions when the handshake response fails.
+- Keep microphone controls together in the desktop window and collapse inactive monitor controls. Add filter controls in all six languages.
+- Create private runtime and configuration directories before the service starts, including after a new login.
+
 ## 0.5.0
 
 - Redesigned desktop GTK4 and Android interfaces: minimalist dark theme by default, textured aurora backdrop, gradient cards, clearer typography and lightweight animations.

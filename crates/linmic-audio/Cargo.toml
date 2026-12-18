@@ -7,3 +7,4 @@ edition.workspace = true
 anyhow.workspace = true
 rtrb = "0.3"
 linmic-protocol = { path = "../linmic-protocol" }
+nnnoiseless = { version = "0.5.2", default-features = false }
