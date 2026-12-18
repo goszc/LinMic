@@ -49,7 +49,7 @@ class SettingsRepository(context: Context) {
         get() = preferences.getBoolean("agc", false)
         set(v) { preferences.edit().putBoolean("agc", v).apply() }
     var theme: Int
-        get() = preferences.getInt("theme", 0)
+        get() = preferences.getInt("theme", 1)
         set(v) { preferences.edit().putInt("theme", v).apply() }
     fun fingerprint(host: String) = preferences.getString("pin:$host", "")!!
     fun saveFingerprint(host: String, pin: String) { preferences.edit().putString("pin:$host", pin).commit() }

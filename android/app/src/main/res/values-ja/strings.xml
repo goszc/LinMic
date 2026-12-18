@@ -49,7 +49,7 @@
     <string name="bluetooth">Bluetooth は音声の遅延を大幅に増やす場合があります。</string>
     <string name="waveform">送信音声の波形</string>
     <string name="restart_settings">マイクと音質の変更は次回の接続時に適用されます。</string>
-    <string name="about">LinMic 0.3.0・プロトコル 1\nOpus / Oboe / Mbed TLS\nアカウント不要。クラウド不要。</string>
+    <string name="about">LinMic 0.5.0・プロトコル 1\nOpus / Oboe / Mbed TLS\nアカウント不要。クラウド不要。</string>
     <string name="language">言語</string>
     <string name="appearance">インターフェース</string>
     <string name="input_auto">自動 · 推奨</string>

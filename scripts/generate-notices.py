@@ -31,10 +31,12 @@ for p in sorted(m['packages'],key=lambda p:(p['name'],p['version'])):
         android_text.append('\n\n=== '+p['name']+' '+p['version']+' — '+p['license']+' ===\n')
         android_text.extend(f.read_text(errors='replace') for f in files)
 if missing:raise SystemExit('Missing license files: '+', '.join(missing))
+import re as _re
+_tc=_re.search(r'channel\s*=\s*"([^"]+)"',(root/'rust-toolchain.toml').read_text()).group(1)
 for name,version,license,url in [
  ('oboe','1.10.0','Apache-2.0','https://raw.githubusercontent.com/google/oboe/1.10.0/LICENSE'),
- ('rust','1.98.1','MIT OR Apache-2.0','https://raw.githubusercontent.com/rust-lang/rust/1.98.1/LICENSE-MIT'),
- ('rust-apache','1.98.1','Apache-2.0','https://raw.githubusercontent.com/rust-lang/rust/1.98.1/LICENSE-APACHE')]:
+ ('rust',_tc,'MIT OR Apache-2.0',f'https://raw.githubusercontent.com/rust-lang/rust/{_tc}/LICENSE-MIT'),
+ ('rust-apache',_tc,'Apache-2.0',f'https://raw.githubusercontent.com/rust-lang/rust/{_tc}/LICENSE-APACHE')]:
     dest=out/(name+'-'+version);dest.mkdir(exist_ok=True)
     text=urllib.request.urlopen(url).read().decode();(dest/'LICENSE').write_text(text)
     rows.append(f'| {name} {version} | {license} | [license](docs/licenses/{dest.name}/LICENSE) |')

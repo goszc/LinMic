@@ -1100,7 +1100,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "linmic"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1111,7 +1111,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-audio"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "linmic-protocol",
@@ -1120,7 +1120,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-common"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1130,7 +1130,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-gui"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1145,7 +1145,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-ipc"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "linmic-common",
@@ -1155,7 +1155,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-network"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "hex",
@@ -1172,7 +1172,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-pairing"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "curve25519-dalek",
  "hmac",
@@ -1183,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-pipewire"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "cc",
@@ -1194,7 +1194,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-protocol"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "chacha20poly1305",
@@ -1203,7 +1203,7 @@ dependencies = [
 
 [[package]]
 name = "linmic-tools"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1218,7 +1218,7 @@ dependencies = [
 
 [[package]]
 name = "linmicd"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "clap",

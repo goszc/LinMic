@@ -1,17 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
+- Redesigned desktop GTK4 and Android interfaces: minimalist dark theme by default, textured aurora backdrop, gradient cards, clearer typography and lightweight animations.
+- Desktop: animated circular level orb with gradient arc, ticks, rotating highlights and glow; smoothly interpolated waveform bars; redesigned segmented tabs, stat tiles, dialogs and compact layout; mute button styled amber while muted and re-enabled to unmute.
+- Android: animated LevelOrbView, gradient rounded waveform bars with smoothing, pulsing status dot, faded tab transitions, gradient cards/buttons, custom aurora backdrop and pill-shaped inputs; dark theme is now the default.
+- Fixed the desktop mute button being disabled while muted; quick metrics remain visible while muted.
 - Desktop daemon exits non-zero when the PipeWire stream is lost so the service manager restarts and reconnects; unit hardened with `Restart=always` and filesystem/syscall restrictions.
 - Handle SIGTERM/SIGHUP cleanly and remove the private IPC socket on service stop.
 - Fix a session-start race that could panic after a concurrent disconnect; return typed `PROFILE_UNSUPPORTED` and `SESSION_BUSY` errors instead of closing silently.
 - Dependency refresh (rustls, rustls-webpki, serde_json, rustix and other locked crates); document remaining non-exploitable/unmaintained advisories in `cargo audit`; toolchain updated to 1.100.1.
-- Local monitoring keeps the user's preference across mute and reconnect, pauses when disconnected and stops when the interface exits; card moved above receive gain.
+- Local monitoring keeps the user's preference across mute and reconnect, pauses when disconnected and stops when the interface exits.
 - Pairing dialog closes when pairing completes and safely replaces stale dialogs; forgotten device rows disappear immediately; gain writes are debounced.
 - Android: clear stale pairing when the PC identity changes, show a clear message when another phone is connected, and derive the diagnostics version from the installed package.
 - Private writes tolerate stale temporary files; control-connection logs include the peer IP and omit normal disconnects.
 - CLI `linmic status` prints a human summary; `--json` keeps the JSON output.
 - CI: updated action pins, added an isolated PipeWire integration/lifecycle/soak job and `tests/lifecycle/run.py`.
+- Release 0.5.0 APK is signed with a new release identity; uninstall 0.3.0 (or older) once before installing.
 
 ## 0.3.0
 

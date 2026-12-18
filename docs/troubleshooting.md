@@ -16,6 +16,6 @@
 - No sound: grant microphone permission, check both mute controls and select LinMic in the receiving application. Inspect `linmic status --json`, `wpctl status` and `journalctl --user -u linmic.service`.
 - Low volume: raise phone gain gradually, then receiver gain if needed. Both support up to +24 dB with a limiter. A distant microphone still captures more room noise; digital gain cannot recover information absent from the source.
 - Dropouts: try Stable, improve Wi-Fi signal, or use USB tethering. Avoid Bluetooth for minimum latency. Check PipeWire quantum and packet-loss metrics.
-- APK installation conflict: uninstall the original 0.1.0 debug APK once. The signed 0.2.0+ releases use a permanent release identity.
+- APK installation conflict: uninstall the original 0.1.0 debug APK once. The 0.5.0 APK uses a new release signing identity, so uninstall 0.2.x/0.3.0 once before installing 0.5.0; future updates should keep the 0.5.0 identity.
 - Desktop does not start: install GTK4, PipeWire and Opus, or build from source for your distribution. Run `linmic-gui` in a terminal for diagnostics.
 - Input name is generic: the app can only display names and routes exposed by Android. Connect the external microphone before selecting it; unplugging updates the list.
